@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.0.7] - 2026-11-29
+
+- Dependencies only, no code change: the `rmcp` dev-dependency takes `default-features = false`, so `chrono` (RUSTSEC-2026-0543, unmaintained) leaves the lockfile: `cargo tree -i chrono --all-features` no longer matches any package (control: `cargo tree -i serde` resolves), and fmt, clippy `-D warnings` and `cargo test --all-features` pass locally (the lane's run, not re-run by the gate). PM ruling d8 via pm-platform. `deny.toml` untouched. Stamped by pm-assist; the PR carried no version.
+
 ## [0.0.6] - 2026-11-27
 
 - `backend`: `BackendServer::serve_stdio()`, `BackendServer::with_server_info(name, version)`, `tool()` helper and `ToolDefinition` re-export, so a hello-world needs no direct rmcp dependency (found by timing it from a clean project). `backend` now pulls tokio (`io-std`). Minor, additive.
