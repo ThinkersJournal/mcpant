@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.0.8] - 2026-11-29
+
+- `deny.toml`: the RUSTSEC-2026-0543 ignore (chrono unmaintained) is removed: since 0.0.7 `chrono` is no longer in the lockfile, so `cargo deny check advisories` passes without it (the lane's run: before the removal it passed with an advisory-not-detected warning, after it passes clean). No code change. Stamped by pm-assist; the PR carried no version.
+
 ## [0.0.7] - 2026-11-29
 
 - Dependencies only, no code change: the `rmcp` dev-dependency takes `default-features = false`, so `chrono` (RUSTSEC-2026-0543, unmaintained) leaves the lockfile: `cargo tree -i chrono --all-features` no longer matches any package (control: `cargo tree -i serde` resolves), and fmt, clippy `-D warnings` and `cargo test --all-features` pass locally (the lane's run, not re-run by the gate). PM ruling d8 via pm-platform. `deny.toml` untouched. Stamped by pm-assist; the PR carried no version.
