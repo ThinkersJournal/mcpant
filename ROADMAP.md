@@ -18,6 +18,4 @@ over a pinned rmcp, own protocol core deferred. State at 2026-11-26:
      (105) and `src/mcp/server.rs` (211, including `add_modern_fields` for the 2026-07-28 hints). Deletes: those two. Keeps:
      `src/json_tools/*` and `main.rs`; its truncation notice may move to `truncate` (not read). **No change until the PM
      says** (it is going into an index listing this week).
-4. 2026-11-21: drop the `RUSTSEC-2026-0543` (chrono unmaintained) ignore in `deny.toml` when rmcp and schemars stop pulling
-   chrono; re-checked at rmcp 3.12.0 on 2026-11-26 (still pulled); re-check at each rmcp bump; the ignore expires
-   2026-12-17 (CIRESNAVE-EXPECTATIONS 6.15b).
+4. **Done (0.0.8):** the `RUSTSEC-2026-0543` ignore is gone from `deny.toml`; `chrono` is no longer in the lockfile.

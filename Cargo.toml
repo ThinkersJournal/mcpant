@@ -2,7 +2,7 @@
 name = "mcpant"
 version = "0.0.9"
 edition = "2024"
-rust-version = "1.88"
+rust-version = "1.89"
 description = "Host layer over rmcp for Model Context Protocol servers in Rust: truncation, Claude channel push, plain-function tool backends, call limits, tool namespacing. Opt-in features."
 license = "MIT OR Apache-2.0"
 repository = "https://github.com/ThinkersJournal/mcpant"

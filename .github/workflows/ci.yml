@@ -46,6 +46,13 @@ jobs:
           RUSTDOCFLAGS: -D warnings
         run: cargo doc --locked --no-deps --all-features
 
+      # Holds `rust-version` in Cargo.toml to what actually builds.
+      - name: cargo check on the minimum Rust version
+        if: runner.os == 'Linux'
+        run: |
+          rustup toolchain install 1.89 --profile minimal
+          cargo +1.89 check --locked --all-targets --all-features
+
   deny:
     name: cargo deny (advisories, licences, bans, sources)
     runs-on: ubuntu-latest

@@ -1,7 +1,7 @@
 # MCPAnt
 
 A host layer for [Model Context Protocol](https://modelcontextprotocol.io) servers in Rust, over a pinned
-[`rmcp`](https://crates.io/crates/rmcp) (3.12 at this writing; MSRV **1.88**, rmcp's own floor). Each layer is an
+[`rmcp`](https://crates.io/crates/rmcp) (3.12 at this writing; MSRV **1.89**, the floor of `uuid`, which rmcp's `server` feature pulls). Each layer is an
 opt-in cargo feature, none on by default. MCPAnt does not reimplement the protocol: rmcp is a correct implementation
 of all five spec revisions on the tools path (our conformance suite, `tests/conformance_rmcp_oracle*.rs`, validates
 it against each revision's schema), so MCPAnt adds what rmcp lacks and our servers keep rewriting.

@@ -1,5 +1,9 @@
 # Changelog
 
+## [Unreleased]
+
+- **Breaking:** `rust-version` rises from 1.88 to 1.89. The stated 1.88 was not true for `channel`, `backend` or `limits`: rmcp's `server` feature pulls `uuid`, whose current release needs 1.89. CI now checks all targets and features on 1.89.
+
 ## [0.0.9] - 2026-12-07
 
 - `serde_json` minimum raised to 1.0.157 (RUSTSEC-2026-0649, RUSTSEC-2026-0650); the `jsonschema` dev-dependency moves to 0.64. No code change. Stamped by pm-assist; the PR carried no version.
