@@ -9,7 +9,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "df3ca8d1551af9c10613a1d38022524dc2ea76206f87b36e9d273bbe8e3e8d05"
 dependencies = [
  "cfg-if",
- "getrandom 0.3.4",
  "getrandom 0.4.4",
  "once_cell",
  "serde",
@@ -433,9 +432,9 @@ dependencies = [
 
 [[package]]
 name = "httpant"
-version = "0.7.10"
+version = "0.9.10"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "fbac29ae4d8ea680af8f6b87d8df8ece490d04c904d7a489a963468e53c72b6e"
+checksum = "1196f9d777441b94ecfd7de73b7c80fcbf2bb8437a86be6465da74c6785d0cf0"
 dependencies = [
  "httpant-client",
  "httpant-core",
@@ -444,9 +443,9 @@ dependencies = [
 
 [[package]]
 name = "httpant-client"
-version = "0.7.10"
+version = "0.9.10"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "20bed04080ffba4e5eb3d2312a4c926c4c05042ca24377277bd39f686fdbcfdc"
+checksum = "52ba2149bb25418055057a3f2be7a91182670ddf1b067ad96ef3319831fc7291"
 dependencies = [
  "bytes",
  "http-body",
@@ -459,9 +458,9 @@ dependencies = [
 
 [[package]]
 name = "httpant-core"
-version = "0.7.10"
+version = "0.9.10"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "aa8ff467712b0bb9cfd924576720c6e8233aa8965682d638c8e7d863142686f5"
+checksum = "31e3403daf6c23e4e9f9e48206018aa77cb122872f88c07c95355278fb278469"
 dependencies = [
  "bytes",
  "http",
@@ -475,14 +474,15 @@ dependencies = [
 
 [[package]]
 name = "httpant-server"
-version = "0.7.10"
+version = "0.9.10"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "8936471381bb45522f5feecdab15a4952b3dcd450e99464b18b02107798ec908"
+checksum = "30d3075d506b5c3514ad9a53a0a2d740f484979ce9d2d35911491d5d7f1e7375"
 dependencies = [
  "http-body",
  "httpant-core",
  "hyper",
  "hyper-util",
+ "rlimit",
  "serde",
  "tokio",
  "tower",
@@ -967,6 +967,15 @@ name = "regex-syntax"
 version = "0.8.12"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "d902046e6a28a1e4c3cab97258a0ce11e994903f01c2d97a9447a0b3df85f4f6"
+
+[[package]]
+name = "rlimit"
+version = "0.11.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "f35ee2729c56bb610f6dba436bf78135f728b7373bdffae2ec815b2d3eb98cc3"
+dependencies = [
+ "libc",
+]
 
 [[package]]
 name = "rmcp"

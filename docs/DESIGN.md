@@ -211,7 +211,9 @@ The first release is a plain 0.x (6.30 allows release candidates only for too-br
 - **Long idle:** a standalone GET stream held 35 s with nothing pushed received rmcp's `:` keep-alive comments (two in 35 s, the 15 s interval) and stayed usable: a push after the idle landed on it.
 - **Client that never opens the GET stream:** `channel::notify` returns `Ok` (the tool result says `sent`) and the event appears on NEITHER the POST response stream (which carries only the tool result) nor anywhere else. A host cannot learn from `notify` that nobody was listening; if delivery matters it must track whether a GET stream is open. Open item: a way for `notify` to report "no listener".
 - **End of the listen stream:** after `DELETE` the standalone stream ends cleanly (no hang, no error frame) within 5 s.
-- Still open: MRTR `inputRequests`, a real Claude Code client, unreleased httpant request-side timeouts.
+- **MRTR `inputRequests` (2026-12-07, rmcp 3.12.1, `tests/conformance_rmcp_oracle_content.rs`):** a `roots/list` request and the retry with `inputResponses` round-trip under 2026-07-28. rmcp also sends the request to a client that declared no `roots` capability, so a server must check the declared capabilities itself.
+- **Client timeouts (2026-12-07, httpant 0.9.10):** a `read_timeout` below rmcp's 15 s keep-alive ends an idle standalone stream with an error; the 30 s default keeps it.
+- Still open: a real Claude Code client.
 
 ### 4d. Sibling Ant API surfaces (2026-11-23, read at each repo's origin/main)
 

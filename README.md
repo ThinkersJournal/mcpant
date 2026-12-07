@@ -80,8 +80,8 @@ a keyed rate limit is shown in `tests/http_rate_limit.rs`. These are tests, not 
 - **An own protocol core** (per-spec-version modules). CireSnave ruled for the host layer over rmcp on 2026-11-20
   (board 473, option B); the core waits for a consumer that needs something rmcp cannot do (`docs/DESIGN.md` 4b).
 - **A client half**, and a one-call HTTP server (`serve_http`): not started.
-- **MRTR `inputRequests`, a real Claude Code client on the channel, minutes-long SSE streams, httpant's request-side
-  timeouts**: unexercised (`docs/DESIGN.md` 4c).
+- **A real Claude Code client on the channel, minutes-long SSE streams**: unexercised (`docs/DESIGN.md` 4c).
+- **MRTR `inputRequests`**: rmcp sends them even to a client that did not declare the capability; check it yourself.
 
 ## Publishing status
 

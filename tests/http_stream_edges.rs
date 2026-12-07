@@ -240,3 +240,27 @@ async fn standalone_stream_ends_when_the_session_is_deleted() {
         "the standalone stream hung after the session was deleted"
     );
 }
+
+/// HTTPAnt's client `read_timeout` (default 30 s) bounds the quiet between body chunks. rmcp's keep-alive is 15 s, so the default
+/// keeps an idle standalone stream (the 35 s test above); a client that sets less than the keep-alive loses the stream with an error.
+#[tokio::test]
+async fn a_read_timeout_shorter_than_the_keepalive_ends_an_idle_stream_with_an_error() {
+    let mut s = Session::open().await;
+    s.c = Client::builder()
+        .read_timeout(Duration::from_secs(2))
+        .build()
+        .expect("client");
+    let mut body = s.listen().await;
+    let error = tokio::time::timeout(Duration::from_secs(10), async {
+        while let Some(frame) = body.frame().await {
+            if let Err(e) = frame {
+                return Some(e.to_string());
+            }
+        }
+        None
+    })
+    .await
+    .expect("the read timeout never fired");
+    println!("READ-TIMEOUT on an idle standalone stream: {error:?}");
+    assert!(error.is_some(), "the stream ended cleanly, not by timeout");
+}
