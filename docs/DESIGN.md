@@ -213,7 +213,7 @@ The first release is a plain 0.x (6.30 allows release candidates only for too-br
 - **End of the listen stream:** after `DELETE` the standalone stream ends cleanly (no hang, no error frame) within 5 s.
 - **MRTR `inputRequests` (2026-12-07, rmcp 3.12.1, `tests/conformance_rmcp_oracle_content.rs`):** a `roots/list` request and the retry with `inputResponses` round-trip under 2026-07-28. rmcp also sends the request to a client that declared no `roots` capability, so a server must check the declared capabilities itself.
 - **Client timeouts (2026-12-07, httpant 0.9.10):** a `read_timeout` below rmcp's 15 s keep-alive ends an idle standalone stream with an error; the 30 s default keeps it.
-- Still open: a real Claude Code client.
+- Still open: channel delivery in a real Claude Code client. Tried 2026-12-07 (Claude Code 2.1.337, haiku, `-p`, rmcp 3.12.1, mcpant at 084f89c): the client connected over stdio, negotiated 2026-07-28 and both `push` tool calls returned `sent`, but no `<channel>` event reached the model and the debug log has no channel registration line. Inconclusive: it does not show whether `-p` ignores channels or delivery fails. It needs an interactive session, where a person answers the development-channels dialog.
 
 ### 4d. Sibling Ant API surfaces (2026-11-23, read at each repo's origin/main)
 
