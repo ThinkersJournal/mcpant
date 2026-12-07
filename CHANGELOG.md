@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.0.9] - 2026-12-07
+
+- `serde_json` minimum raised to 1.0.157 (RUSTSEC-2026-0649, RUSTSEC-2026-0650); the `jsonschema` dev-dependency moves to 0.64. No code change. Stamped by pm-assist; the PR carried no version.
+
 ## [0.0.8] - 2026-11-29
 
 - `deny.toml`: the RUSTSEC-2026-0543 ignore (chrono unmaintained) is removed: since 0.0.7 `chrono` is no longer in the lockfile, so `cargo deny check advisories` passes without it (the lane's run: before the removal it passed with an advisory-not-detected warning, after it passes clean). No code change. Stamped by pm-assist; the PR carried no version.
