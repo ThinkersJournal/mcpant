@@ -1,8 +1,8 @@
 [package]
 name = "mcpant"
-version = "0.0.9"
+version = "0.1.0"
 edition = "2024"
-rust-version = "1.88"
+rust-version = "1.89"
 description = "Host layer over rmcp for Model Context Protocol servers in Rust: truncation, Claude channel push, plain-function tool backends, call limits, tool namespacing. Opt-in features."
 license = "MIT OR Apache-2.0"
 repository = "https://github.com/ThinkersJournal/mcpant"
@@ -30,8 +30,8 @@ tokio = { version = "1", optional = true, features = ["time", "sync", "io-std"] 
 jsonschema = { version = "0.64", default-features = false }
 serde_json = "1.0.157"
 rmcp = { version = "3.12", default-features = false, features = ["server", "macros", "transport-async-rw", "transport-streamable-http-server"] }
-httpant-core = "0.7"
-httpant = "0.7"
+httpant-core = "0.9"
+httpant = "0.9"
 http = "1"
 http-body-util = "0.1"
 tower = { version = "0.5", features = ["util"] }

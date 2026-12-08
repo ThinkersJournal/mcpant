@@ -1,7 +1,7 @@
 # MCPAnt
 
 A host layer for [Model Context Protocol](https://modelcontextprotocol.io) servers in Rust, over a pinned
-[`rmcp`](https://crates.io/crates/rmcp) (3.12 at this writing; MSRV **1.88**, rmcp's own floor). Each layer is an
+[`rmcp`](https://crates.io/crates/rmcp) (3.12 at this writing; MSRV **1.89**, the floor of `uuid`, which rmcp's `server` feature pulls). Each layer is an
 opt-in cargo feature, none on by default. MCPAnt does not reimplement the protocol: rmcp is a correct implementation
 of all five spec revisions on the tools path (our conformance suite, `tests/conformance_rmcp_oracle*.rs`, validates
 it against each revision's schema), so MCPAnt adds what rmcp lacks and our servers keep rewriting.
@@ -80,8 +80,8 @@ a keyed rate limit is shown in `tests/http_rate_limit.rs`. These are tests, not 
 - **An own protocol core** (per-spec-version modules). CireSnave ruled for the host layer over rmcp on 2026-11-20
   (board 473, option B); the core waits for a consumer that needs something rmcp cannot do (`docs/DESIGN.md` 4b).
 - **A client half**, and a one-call HTTP server (`serve_http`): not started.
-- **MRTR `inputRequests`, a real Claude Code client on the channel, minutes-long SSE streams, httpant's request-side
-  timeouts**: unexercised (`docs/DESIGN.md` 4c).
+- **A real Claude Code client on the channel, minutes-long SSE streams**: unexercised (`docs/DESIGN.md` 4c).
+- **MRTR `inputRequests`**: rmcp sends them even to a client that did not declare the capability; check it yourself.
 
 ## Publishing status
 

@@ -90,6 +90,19 @@ impl ServerHandler for Content {
         r: CallToolRequestParams,
         _c: RequestContext<RoleServer>,
     ) -> Result<CallToolResponse, McpError> {
+        if r.name == "needs-roots" {
+            return Ok(match r.input_responses {
+                None => {
+                    let ask = serde_json::from_value(json!({"method": "roots/list"})).unwrap();
+                    InputRequiredResult::from_input_requests([("r1".to_string(), ask)].into())
+                        .into()
+                }
+                Some(got) => CallToolResult::success(vec![ContentBlock::text(
+                    got["r1"]["roots"][0]["uri"].as_str().unwrap_or("none"),
+                )])
+                .into(),
+            });
+        }
         Ok(match r.request_state {
             None => InputRequiredResult::from_request_state("opaque-1").into(),
             Some(state) => {
@@ -237,6 +250,9 @@ async fn run(rev: &str, report: &mut Vec<String>) {
         listen_probe(&mut w, &meta, report).await;
     }
     mrtr_probe(&mut w, rev, stateless, &meta, report).await;
+    if stateless {
+        input_requests_probe(&mut w, &meta, report).await;
+    }
 }
 
 /// 2026-07-28 `subscriptions/listen`: a long-lived request. The first message back must be the acknowledged notification; there is
@@ -343,4 +359,43 @@ async fn mrtr_probe(
         .unwrap_or("");
     report.push(format!("[{rev}] MRTR retry echoed state: {text}"));
     assert_eq!(text, "done:opaque-1", "retry must echo requestState");
+}
+
+/// MRTR `inputRequests` (2026-07-28): the server asks for `roots/list`, the retry carries `inputResponses` under the same key.
+/// Run twice: with the `roots` capability declared (must work) and without it (what rmcp sends is reported).
+async fn input_requests_probe(w: &mut Wire, meta: &Value, report: &mut Vec<String>) {
+    let rev = "2026-07-28";
+    let mut declared = meta.clone();
+    declared["io.modelcontextprotocol/clientCapabilities"] = json!({"roots": {}});
+    let mut p = json!({"name": "needs-roots", "arguments": {}, "_meta": declared});
+    let first = w
+        .rpc(&json!({"jsonrpc":"2.0","id":92,"method":"tools/call","params":p}))
+        .await;
+    check(
+        report,
+        rev,
+        "MRTR inputRequests",
+        "InputRequiredResult",
+        &first,
+    );
+    assert_eq!(
+        first["result"]["inputRequests"]["r1"]["method"], "roots/list",
+        "{first}"
+    );
+    p["inputResponses"] = json!({"r1": {"roots": [{"uri": "file:///x"}]}});
+    let second = w
+        .rpc(&json!({"jsonrpc":"2.0","id":93,"method":"tools/call","params":p}))
+        .await;
+    assert_eq!(
+        second["result"]["content"][0]["text"], "file:///x",
+        "{second}"
+    );
+
+    let bare = w
+        .rpc(&json!({"jsonrpc":"2.0","id":94,"method":"tools/call",
+            "params":{"name":"needs-roots","arguments":{},"_meta":meta}}))
+        .await;
+    report.push(format!(
+        "[{rev}] inputRequests with no `roots` capability declared: {bare}"
+    ));
 }
