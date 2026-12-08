@@ -1,6 +1,6 @@
 # Changelog
 
-## [Unreleased]
+## [0.1.0] - 2026-12-08
 
 - **Breaking:** `rust-version` rises from 1.88 to 1.89. The stated 1.88 was not true for `channel`, `backend` or `limits`: rmcp's `server` feature pulls `uuid`, whose current release needs 1.89. CI now checks all targets and features on 1.89.
 - Tests and docs: `httpant` dev-dependencies 0.7 to 0.9; MRTR `inputRequests` round-trip (rmcp sends them without a declared capability); a client `read_timeout` under the 15 s keep-alive ends an idle stream.
