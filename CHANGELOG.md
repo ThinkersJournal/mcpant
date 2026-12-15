@@ -1,6 +1,6 @@
 # Changelog
 
-## [Unreleased]
+## [0.2.0] - 2026-12-15 (allocated by pm-assist; **BREAKING**)
 
 - **Breaking:** `ToolBackend::call` returns `ToolReply` instead of `serde_json::Value`, so a tool can answer with prose, with `structuredContent` beside the text, or with a prose error result. `Ok(value.into())` sends what 0.1.0 sent.
 - `BackendServer::serve_io` serves over any byte streams; `serve_stdio` uses it.
