@@ -14,7 +14,7 @@ use rmcp::model::Tool;
 use serde_json::Value;
 use tokio::sync::Semaphore;
 
-use crate::backend::{ToolBackend, ToolFailure};
+use crate::backend::{ToolBackend, ToolFailure, ToolReply};
 
 /// What to enforce. `None` means no limit.
 #[derive(Debug, Clone, Copy, Default)]
@@ -49,7 +49,7 @@ impl<B: ToolBackend> ToolBackend for Limited<B> {
         self.inner.definitions()
     }
 
-    async fn call(&self, name: &str, arguments: Value) -> Result<Value, ToolFailure> {
+    async fn call(&self, name: &str, arguments: Value) -> Result<ToolReply, ToolFailure> {
         let _slot =
             match &self.slots {
                 Some(s) => Some(Arc::clone(s).try_acquire_owned().map_err(|_| {

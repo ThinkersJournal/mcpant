@@ -1,12 +1,12 @@
 //! A transport-free tool backend, served over rmcp.
 //!
-//! Implement [`ToolBackend`] as plain functions over your own state, `(name, arguments) -> Result<Value, ToolFailure>`, and
+//! Implement [`ToolBackend`] as plain functions over your own state, `(name, arguments) -> Result<ToolReply, ToolFailure>`, and
 //! test it without a transport; [`BackendServer`] is the thin rmcp wiring (list the definitions, run the call, report a
 //! failure as an MCP error result with a stable `code`). DESIGN.md section 4b, "Tool registry + dispatch": rmcp's own
 //! `ToolRouter` stays the choice when tools are plain methods; this is for a backend that already exists as a library.
 //!
 //! The shape is lifted from the `sageant-mcp` crate (sageant, MIT OR Apache-2.0, credit the sageant project; DESIGN.md
-//! section 7 has the per-file provenance trace). The trait, [`ToolFailure`] and the async signature are new here.
+//! section 7 has the per-file provenance trace). The trait, [`ToolFailure`], [`ToolReply`] and the async signature are new here.
 
 use std::future::Future;
 use std::sync::Arc;
@@ -15,12 +15,16 @@ use rmcp::model::{
     CallToolRequestParams, CallToolResponse, CallToolResult, ContentBlock, ListToolsResult,
     PaginatedRequestParams, ServerCapabilities, ServerConfig, Tool,
 };
-use rmcp::service::RequestContext;
+use rmcp::service::{RequestContext, ServerInitializeError};
+use rmcp::transport::async_rw::AsyncRwTransport;
 use rmcp::{ErrorData as McpError, RoleServer, ServerHandler};
+
+use crate::stdio::DrainOnEof;
 
 /// rmcp's tool definition, re-exported so a backend needs no direct `rmcp` dependency.
 pub use rmcp::model::Tool as ToolDefinition;
 use serde_json::{Value, json};
+use tokio::io::{AsyncRead, AsyncWrite};
 
 /// Why a tool call failed: a short stable `code` for the client and a human `message`.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -60,6 +64,55 @@ impl ToolFailure {
     }
 }
 
+/// What a tool call answers: the text the client shows, and optionally the same answer as data.
+///
+/// `ToolReply::from(value)` makes the JSON itself the text. Use [`ToolReply::text`] for prose, which is sent as written.
+#[derive(Debug, Clone, PartialEq)]
+#[non_exhaustive]
+pub struct ToolReply {
+    /// The text content block of the result.
+    pub text: String,
+    /// The result's `structuredContent`. Make it a JSON object (revisions up to 2025-11-25 require one) matching the
+    /// tool's `outputSchema`, if it declares one; neither is checked here.
+    pub structured: Option<Value>,
+    /// Whether the result is marked `isError`. For a failure with a stable code, return [`ToolFailure`] instead.
+    pub is_error: bool,
+}
+
+impl ToolReply {
+    /// A successful reply with this text, sent as written.
+    #[must_use]
+    pub fn text(text: impl Into<String>) -> Self {
+        Self {
+            text: text.into(),
+            structured: None,
+            is_error: false,
+        }
+    }
+
+    /// An error result (`isError: true`) with this text, sent as written.
+    #[must_use]
+    pub fn error(text: impl Into<String>) -> Self {
+        Self {
+            is_error: true,
+            ..Self::text(text)
+        }
+    }
+
+    /// Send `structured` as `structuredContent` beside the text.
+    #[must_use]
+    pub fn with_structured(mut self, structured: Value) -> Self {
+        self.structured = Some(structured);
+        self
+    }
+}
+
+impl From<Value> for ToolReply {
+    fn from(value: Value) -> Self {
+        Self::text(value.to_string())
+    }
+}
+
 /// Tools as plain functions over your own state.
 pub trait ToolBackend: Send + Sync + 'static {
     /// The tools offered, with their JSON Schemas.
@@ -70,7 +123,7 @@ pub trait ToolBackend: Send + Sync + 'static {
         &self,
         name: &str,
         arguments: Value,
-    ) -> impl Future<Output = Result<Value, ToolFailure>> + Send;
+    ) -> impl Future<Output = Result<ToolReply, ToolFailure>> + Send;
 }
 
 /// Serves a [`ToolBackend`] as an rmcp server.
@@ -120,12 +173,34 @@ impl<B: ToolBackend> BackendServer<B> {
     /// send logs to stderr. Needs a tokio runtime in the caller (`#[tokio::main]`).
     ///
     /// # Errors
-    /// The handshake failed or the connection ended abnormally; the message says which.
+    /// As [`serve_io`](Self::serve_io).
     pub async fn serve_stdio(self) -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
+        self.serve_io(tokio::io::stdin(), tokio::io::stdout()).await
+    }
+
+    /// Serve newline-delimited JSON-RPC over any byte streams until `read` ends.
+    ///
+    /// The end of input is a normal disconnect, before the handshake too. Calls still running at that point are
+    /// answered before this returns; the wait is capped at 60 seconds.
+    ///
+    /// # Errors
+    /// The handshake failed or the connection ended abnormally; the message says which.
+    pub async fn serve_io<R, W>(
+        self,
+        read: R,
+        write: W,
+    ) -> Result<(), Box<dyn std::error::Error + Send + Sync>>
+    where
+        R: AsyncRead + Send + Unpin + 'static,
+        W: AsyncWrite + Send + Unpin + 'static,
+    {
         use rmcp::ServiceExt;
-        let running = self
-            .serve((tokio::io::stdin(), tokio::io::stdout()))
-            .await?;
+        let transport = DrainOnEof::new(AsyncRwTransport::new_server(read, write));
+        let running = match self.serve(transport).await {
+            Ok(running) => running,
+            Err(ServerInitializeError::ConnectionClosed(_)) => return Ok(()),
+            Err(e) => return Err(e.into()),
+        };
         running.waiting().await?;
         Ok(())
     }
@@ -172,10 +247,18 @@ impl<B: ToolBackend> ServerHandler for BackendServer<B> {
         _context: RequestContext<RoleServer>,
     ) -> Result<CallToolResponse, McpError> {
         let arguments = Value::Object(request.arguments.unwrap_or_default());
-        let result = match self.backend.call(&request.name, arguments).await {
-            Ok(v) => CallToolResult::success(vec![ContentBlock::text(v.to_string())]),
-            Err(e) => CallToolResult::error(vec![ContentBlock::text(e.to_json().to_string())]),
+        let reply = self
+            .backend
+            .call(&request.name, arguments)
+            .await
+            .unwrap_or_else(|e| ToolReply::error(e.to_json().to_string()));
+        let content = vec![ContentBlock::text(reply.text)];
+        let mut result = if reply.is_error {
+            CallToolResult::error(content)
+        } else {
+            CallToolResult::success(content)
         };
+        result.structured_content = reply.structured;
         Ok(result.into())
     }
 }

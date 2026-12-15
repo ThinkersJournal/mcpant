@@ -179,7 +179,7 @@ Suite results are published per revision; a revision we cannot fully pass is mar
 | rmcp | Apache-2.0 | dev-dependency oracle only; no code copied |
 
 Rule for anything we do copy: verify our copy against its origin, keep its licence and notice, record it in
-`NOTICE`/`PATENT-SWEEP.md`, credit the lane in the commit. The spec text is Apache-2.0/CC-BY; JSON schemas we
+`NOTICE`, credit the lane in the commit. The spec text is Apache-2.0/CC-BY; JSON schemas we
 embed carry its notice.
 
 ## 8. Ease-of-use gate (6.24)

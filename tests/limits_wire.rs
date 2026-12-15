@@ -5,7 +5,7 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::Duration;
 
-use mcpant::backend::{ToolBackend, ToolFailure};
+use mcpant::backend::{ToolBackend, ToolFailure, ToolReply};
 use mcpant::limits::{Limited, Limits};
 use rmcp::model::Tool;
 use serde_json::{Value, json};
@@ -24,14 +24,14 @@ impl ToolBackend for Probe {
     fn definitions(&self) -> Vec<Tool> {
         Vec::new()
     }
-    async fn call(&self, name: &str, _args: Value) -> Result<Value, ToolFailure> {
+    async fn call(&self, name: &str, _args: Value) -> Result<ToolReply, ToolFailure> {
         match name {
             "hang" => {
                 let _guard = SetOnDrop(Arc::clone(&self.0));
                 std::future::pending::<()>().await;
                 unreachable!()
             }
-            _ => Ok(json!("ok")),
+            _ => Ok(json!("ok").into()),
         }
     }
 }
@@ -52,7 +52,10 @@ async fn a_hung_call_is_cancelled_not_just_noticed() {
         dropped.load(Ordering::SeqCst),
         "the tool's future must be dropped (cancelled)"
     );
-    assert_eq!(tools.call("quick", json!({})).await.unwrap(), json!("ok"));
+    assert_eq!(
+        tools.call("quick", json!({})).await.unwrap(),
+        ToolReply::from(json!("ok"))
+    );
 }
 
 #[tokio::test]
@@ -70,5 +73,8 @@ async fn a_call_past_the_cap_is_refused_busy_and_the_slot_frees_afterwards() {
     let e = tools.call("quick", json!({})).await.unwrap_err();
     assert_eq!(e.code, "busy");
     assert_eq!(first.await.unwrap().unwrap_err().code, "timeout");
-    assert_eq!(tools.call("quick", json!({})).await.unwrap(), json!("ok"));
+    assert_eq!(
+        tools.call("quick", json!({})).await.unwrap(),
+        ToolReply::from(json!("ok"))
+    );
 }
