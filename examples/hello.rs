@@ -1,5 +1,5 @@
 //! The README's hello-world: a stdio MCP server with one tool. Run: `cargo run --example hello --features backend`.
-use mcpant::backend::{BackendServer, ToolBackend, ToolDefinition, ToolFailure, tool};
+use mcpant::backend::{BackendServer, ToolBackend, ToolDefinition, ToolFailure, ToolReply, tool};
 use serde_json::{Value, json};
 
 struct Greeter;
@@ -17,13 +17,13 @@ impl ToolBackend for Greeter {
         )]
     }
 
-    async fn call(&self, name: &str, args: Value) -> Result<Value, ToolFailure> {
+    async fn call(&self, name: &str, args: Value) -> Result<ToolReply, ToolFailure> {
         match name {
             "greet" => {
                 let who = args["name"]
                     .as_str()
                     .ok_or_else(|| ToolFailure::bad_request("name must be a string"))?;
-                Ok(json!(format!("Hello, {who}!")))
+                Ok(ToolReply::text(format!("Hello, {who}!")))
             }
             other => Err(ToolFailure::unknown_tool(other)),
         }

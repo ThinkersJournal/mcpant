@@ -35,6 +35,6 @@ httpant = "0.9"
 http = "1"
 http-body-util = "0.1"
 tower = { version = "0.5", features = ["util"] }
-tokio = { version = "1", features = ["rt", "rt-multi-thread", "macros", "io-util", "time"] }
+tokio = { version = "1", features = ["rt", "rt-multi-thread", "macros", "io-util", "time", "test-util"] }
 serde = { version = "1", features = ["derive"] }
 schemars = "1"

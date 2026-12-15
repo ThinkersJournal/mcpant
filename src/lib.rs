@@ -15,6 +15,9 @@ pub mod channel;
 #[cfg(feature = "backend")]
 pub mod backend;
 
+#[cfg(feature = "backend")]
+mod stdio;
+
 #[cfg(feature = "limits")]
 pub mod limits;
 

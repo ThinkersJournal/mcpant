@@ -18,7 +18,7 @@ cargo add serde_json
 ```
 
 ```rust
-use mcpant::backend::{BackendServer, ToolBackend, ToolDefinition, ToolFailure, tool};
+use mcpant::backend::{BackendServer, ToolBackend, ToolDefinition, ToolFailure, ToolReply, tool};
 use serde_json::{Value, json};
 
 struct Greeter;
@@ -36,13 +36,13 @@ impl ToolBackend for Greeter {
         )]
     }
 
-    async fn call(&self, name: &str, args: Value) -> Result<Value, ToolFailure> {
+    async fn call(&self, name: &str, args: Value) -> Result<ToolReply, ToolFailure> {
         match name {
             "greet" => {
                 let who = args["name"]
                     .as_str()
                     .ok_or_else(|| ToolFailure::bad_request("name must be a string"))?;
-                Ok(json!(format!("Hello, {who}!")))
+                Ok(ToolReply::text(format!("Hello, {who}!")))
             }
             other => Err(ToolFailure::unknown_tool(other)),
         }
@@ -58,7 +58,8 @@ async fn main() -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
 }
 ```
 
-`cargo run`, then point an MCP client at the binary. Tool failures come back as `isError` results with a stable
+`cargo run`, then point an MCP client at the binary. A tool answers with a `ToolReply`: `ToolReply::text` for prose,
+`.with_structured(value)` to add `structuredContent`, or `value.into()` to send JSON as the text. Tool failures come back as `isError` results with a stable
 `code`; stdout carries only the protocol, so log to stderr. Measured 2026-11-26 from `cargo new` in a clean project
 (registry warm, path dependency until the first publish): 5 commands plus one paste, 49 s to a running server.
 
@@ -85,8 +86,7 @@ a keyed rate limit is shown in `tests/http_rate_limit.rs`. These are tests, not 
 
 ## Publishing status
 
-Only the 0.0.0 placeholder is on crates.io; the PM publishes the first real 0.x. Until then depend on a checkout.
-`cargo deny` carries one standing ignore, `RUSTSEC-2026-0543` (chrono unmaintained, pulled by rmcp and schemars;
-re-checked at rmcp 3.12.0: still pulled), expiring 2026-12-17.
+0.1.0 is on crates.io. The `ToolReply` return type and `serve_io` described here are newer than it; see
+`CHANGELOG.md`.
 
 Dual-licensed MIT OR Apache-2.0.

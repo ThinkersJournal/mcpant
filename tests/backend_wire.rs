@@ -3,7 +3,7 @@
 
 use std::sync::Arc;
 
-use mcpant::backend::{BackendServer, ToolBackend, ToolFailure};
+use mcpant::backend::{BackendServer, ToolBackend, ToolFailure, ToolReply};
 use rmcp::{ServiceExt, model::Tool};
 use serde_json::{Value, json};
 use tokio::io::{AsyncBufReadExt, AsyncWriteExt, BufReader, duplex};
@@ -20,12 +20,12 @@ impl ToolBackend for Echo {
         vec![Tool::new("echo", "Echo the text back", Arc::new(schema))]
     }
 
-    async fn call(&self, name: &str, arguments: Value) -> Result<Value, ToolFailure> {
+    async fn call(&self, name: &str, arguments: Value) -> Result<ToolReply, ToolFailure> {
         match name {
             "echo" => arguments
                 .get("text")
                 .and_then(Value::as_str)
-                .map(|t| json!({"text": t}))
+                .map(|t| json!({"text": t}).into())
                 .ok_or_else(|| ToolFailure::bad_request("text must be a string")),
             other => Err(ToolFailure::unknown_tool(other)),
         }

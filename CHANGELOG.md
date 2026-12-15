@@ -1,5 +1,12 @@
 # Changelog
 
+## [Unreleased]
+
+- **Breaking:** `ToolBackend::call` returns `ToolReply` instead of `serde_json::Value`, so a tool can answer with prose, with `structuredContent` beside the text, or with a prose error result. `Ok(value.into())` sends what 0.1.0 sent.
+- `BackendServer::serve_io` serves over any byte streams; `serve_stdio` uses it.
+- Fixed: closing stdin before `initialize` is no longer an error, and calls still running when stdin closes are answered (rmcp alone drops them after 5 seconds); the wait is capped at 60 seconds.
+- CI: CodeRipper portfolio pin to 45a0463 (0.48.27).
+
 ## [0.1.0] - 2026-12-08
 
 - **Breaking:** `rust-version` rises from 1.88 to 1.89. The stated 1.88 was not true for `channel`, `backend` or `limits`: rmcp's `server` feature pulls `uuid`, whose current release needs 1.89. CI now checks all targets and features on 1.89.
