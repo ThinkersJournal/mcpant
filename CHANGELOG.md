@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.2.1] - 2026-12-17 (allocated by pm-assist)
+
+- CI: the `deny` job runs cargo-deny from the checksummed release binary of CodeRipper's composite action (no Docker Hub pull).
+
 ## [0.2.0] - 2026-12-15 (allocated by pm-assist; **BREAKING**)
 
 - **Breaking:** `ToolBackend::call` returns `ToolReply` instead of `serde_json::Value`, so a tool can answer with prose, with `structuredContent` beside the text, or with a prose error result. `Ok(value.into())` sends what 0.1.0 sent.
