@@ -79,4 +79,4 @@ async fn a_mounted_backend_answers_initialize_over_http() {
 }
 ```
 
-It should fail first because `mount_http` does not exist. **Not run yet.** Later tests, in order: `tools/call` on 2026-07-28 with no session; GET and DELETE on a legacy session; a foreign `Host` header is refused.
+It should fail first because `mount_http` does not exist. Run once on `f581572` as a temporary test file: exit 101, `error[E0599]: no method named mount_http found for struct BackendServer<B>`. That is a compile failure, so none of its assertions has run. Later tests, in order: `tools/call` on 2026-07-28 with no session; GET and DELETE on a legacy session; a foreign `Host` header is refused.
