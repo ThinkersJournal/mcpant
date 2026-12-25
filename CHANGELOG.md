@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased (not breaking)
+
+- Dependencies at their latest: the `rmcp` minimum rises from 3.12 to 3.17; dev-dependencies `httpant` and `httpant-core` 0.9 to 0.10 and `jsonschema` 0.64 to 0.67; lockfile refreshed. `rust-version` stays 1.89. No code change.
+
 ## [0.2.2] - 2026-12-17 (allocated by pm-assist; CI only; not breaking)
 
 - CI: the `deny` job's cargo-deny action is repinned to the composite action's fixed defaults (`--all-features`, the Docker action's argument order).
