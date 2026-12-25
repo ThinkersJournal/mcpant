@@ -206,6 +206,16 @@ impl<B: ToolBackend> BackendServer<B> {
     }
 }
 
+#[cfg(feature = "http")]
+impl<B: ToolBackend> BackendServer<B> {
+    /// Add the MCP routes (POST, GET, DELETE) for this backend at `path`.
+    #[must_use]
+    pub fn mount_http(self, server: httpant::Server, path: &str) -> httpant::Server {
+        let _ = path; // stub: mounts nothing, so the first test fails on its own assertion
+        server
+    }
+}
+
 /// A tool definition from a name, a description and its JSON Schema (`{"type":"object","properties":{..}}`).
 ///
 /// # Panics
