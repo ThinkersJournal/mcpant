@@ -6,7 +6,7 @@
 
 (Portfolio decision archive, not in this repository: `CIRESNAVE-DECIDED-ARCHIVE.md:8610`; the ruling is at line 8622.) What the ruling defers is the own protocol core (`docs/DESIGN.md` 4b). A client half is not in that list, and this note does not propose one.
 
-Status: proposal. Nothing here is built.
+Status: `mount_http` is built as proposed, behind the `http` feature. The sections below are the note as written before it, kept for the reasons.
 
 ## What exists
 
@@ -79,4 +79,4 @@ async fn a_mounted_backend_answers_initialize_over_http() {
 }
 ```
 
-It should fail first because `mount_http` does not exist. Run once on `f581572` as a temporary test file: exit 101, `error[E0599]: no method named mount_http found for struct BackendServer<B>`. That is a compile failure, so none of its assertions has run. Later tests, in order: `tools/call` on 2026-07-28 with no session; GET and DELETE on a legacy session; a foreign `Host` header is refused.
+Against a stub that mounted nothing (`09e2999`) it failed by its own assertion, `404 Not Found`, and passed with the implementation (`eaaa45d`). The other three tests in `tests/http_mount.rs` were written after the code and then shown red by a deliberate break each. Those tests, in order: `tools/call` on 2026-07-28 with no session; GET and DELETE on a legacy session; a foreign `Host` header is refused.
