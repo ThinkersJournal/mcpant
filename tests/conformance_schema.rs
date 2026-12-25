@@ -96,6 +96,8 @@ pub fn assert_conforms(report: &[String]) {
         report.iter().any(|l| l.contains(" OK ")),
         "harness produced no OK line"
     );
+    let diffs: Vec<&String> = report.iter().filter(|l| l.contains("] DIFF ")).collect();
+    assert!(diffs.is_empty(), "DIFF lines in the report: {diffs:#?}");
 }
 
 #[test]

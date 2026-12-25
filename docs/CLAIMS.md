@@ -15,13 +15,13 @@ What each claim in `README.md` rests on. Read by hand on 2026-12-25 against `mai
 | rmcp's `StreamableHttpService` mounts on HTTPAnt | `rmcp_streamable_http_serves_from_a_running_httpant_server`, `a_channel_event_reaches_an_http_client_and_we_record_which_stream` |
 | A keyed rate limit can sit in front of the mount | `a_client_over_budget_gets_429_and_another_client_is_unaffected` |
 | rmcp sends MRTR `inputRequests` when asked (with the capability declared) | `rmcp_311_resources_prompts_and_cache_hints_report` |
+| rmcp is correct on the tools path in all five spec revisions | `rmcp_311_differential_report` and `rmcp_311_resources_prompts_and_cache_hints_report` fail on any `DIFF` line (`a_report_holding_a_diff_line_fails` holds that rule). |
 
 ## By hand
 
 | Claim | What was checked |
 |---|---|
 | The README hello-world is `examples/hello.rs` | Identical on 2026-12-25 apart from the file's doc comment. CI builds the example, not the README block. |
-| rmcp is correct on the tools path in all five spec revisions | The two `rmcp_311_*` report tests printed 48 `OK` and no `DIFF` lines (run with the dependency bump, rmcp 3.17.0). **They only assert that at least one line is `OK`, so a new `DIFF` would not fail CI.** |
 | MSRV 1.89 | CI runs `cargo +1.89 check` (a check, not a test run). |
 | No feature is on by default; `limits` implies `backend` | `[features]` in `Cargo.toml`. |
 | rmcp sends `inputRequests` to a client that did not declare the capability | The report test prints the reply; it does not assert it. |
