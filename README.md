@@ -70,6 +70,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
 | `backend` | Write tools as plain functions (`ToolBackend`), serve them over rmcp (stdio in one call, or any rmcp transport). |
 | `truncate` | Budgeted output with an honest `truncated` flag (lifted from sageant, credited). |
 | `channel` | Declare `claude/channel` and push escaped, untrusted-labelled events to Claude Code. |
+| `http` | `BackendServer::mount_http`: the backend over Streamable HTTP on your HTTPAnt `Server` (implies `backend`). No authentication; rmcp's loopback-only `Host` check stays on. |
 | `limits` | Per-call timeout that cancels the call, and a concurrency cap (implies `backend`). |
 | `namespace` | `<server>__<tool>` names for hosts that aggregate servers. |
 
