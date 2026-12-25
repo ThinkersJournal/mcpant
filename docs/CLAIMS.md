@@ -12,6 +12,7 @@ What each claim in `README.md` rests on. Read by hand on 2026-12-25 against `mai
 | `channel`: declares `claude/channel`, pushes escaped, untrusted-labelled events | `notify_pushes_an_escaped_untrusted_event`, `a_body_cannot_close_the_channel_tag_or_hide_controls` |
 | `limits`: the timeout cancels the call; there is a concurrency cap | `a_hung_call_is_cancelled_not_just_noticed`, `a_call_past_the_cap_is_refused_busy_and_the_slot_frees_afterwards` |
 | `namespace`: `<server>__<tool>` names | `qualify_and_split_round_trip`, `a_collision_after_sanitising_is_refused_and_resolve_returns_the_original` |
+| `http`: `mount_http` serves a backend over Streamable HTTP, loopback `Host` only (added with the feature) | the four tests in `tests/http_mount.rs` |
 | rmcp's `StreamableHttpService` mounts on HTTPAnt | `rmcp_streamable_http_serves_from_a_running_httpant_server`, `a_channel_event_reaches_an_http_client_and_we_record_which_stream` |
 | A keyed rate limit can sit in front of the mount | `a_client_over_budget_gets_429_and_another_client_is_unaffected` |
 | rmcp sends MRTR `inputRequests` when asked (with the capability declared) | `rmcp_311_resources_prompts_and_cache_hints_report` |
