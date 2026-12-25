@@ -89,3 +89,20 @@ fn resulttype_is_required_only_from_2026_07_28() {
     assert!(validate("2025-11-25", "CallToolResult", &without).is_ok());
     assert!(validate("2026-07-28", "CallToolResult", &without).is_err());
 }
+
+/// The verdict on a report: it must have checked something, and no line may be a DIFF.
+pub fn assert_conforms(report: &[String]) {
+    assert!(
+        report.iter().any(|l| l.contains(" OK ")),
+        "harness produced no OK line"
+    );
+}
+
+#[test]
+#[should_panic(expected = "DIFF lines in the report")]
+fn a_report_holding_a_diff_line_fails() {
+    assert_conforms(&[
+        "[2025-11-25] OK   initialize".to_owned(),
+        "[2025-11-25] DIFF tools/list: wrong shape".to_owned(),
+    ]);
+}
