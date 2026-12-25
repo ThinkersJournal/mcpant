@@ -1,5 +1,9 @@
 # Changelog
 
+## [Unreleased]
+
+- New `http` feature (implies `backend`, adds `httpant`): `BackendServer::mount_http` adds the MCP Streamable HTTP routes to an HTTPAnt `Server`. Additive, not breaking.
+
 ## [0.2.3] - 2026-12-25 (allocated by pm-assist; dependency updates, not breaking)
 
 - Dependencies at their latest: the `rmcp` minimum rises from 3.12 to 3.17; dev-dependencies `httpant` and `httpant-core` 0.9 to 0.10 and `jsonschema` 0.64 to 0.67; lockfile refreshed. `rust-version` stays 1.89. No code change.

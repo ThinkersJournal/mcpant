@@ -208,11 +208,30 @@ impl<B: ToolBackend> BackendServer<B> {
 
 #[cfg(feature = "http")]
 impl<B: ToolBackend> BackendServer<B> {
-    /// Add the MCP routes (POST, GET, DELETE) for this backend at `path`.
+    /// Add the MCP Streamable HTTP routes (POST, GET, DELETE) for this backend at `path` and hand the server back, so
+    /// the host still owns binding, shutdown, limits and its other routes.
+    ///
+    /// rmcp's `Host` and origin checks stay at their defaults (loopback hosts only). **Nothing here authenticates**: a
+    /// server reachable from elsewhere is open unless the host puts something in front of it. Sessions are held in
+    /// memory, so they belong to one process.
     #[must_use]
     pub fn mount_http(self, server: httpant::Server, path: &str) -> httpant::Server {
-        let _ = path; // stub: mounts nothing, so the first test fails on its own assertion
+        use rmcp::transport::streamable_http_server::{
+            StreamableHttpServerConfig, StreamableHttpService, session::local::LocalSessionManager,
+        };
+        let service = StreamableHttpService::new(
+            move || Ok(self.clone()),
+            Arc::new(LocalSessionManager::default()),
+            StreamableHttpServerConfig::default(),
+        );
+        let handle = move |request: httpant::Request| {
+            let service = service.clone();
+            async move { service.handle(request).await.map(httpant::Body::new) }
+        };
         server
+            .post(path, handle.clone())
+            .get(path, handle.clone())
+            .delete(path, handle)
     }
 }
 
