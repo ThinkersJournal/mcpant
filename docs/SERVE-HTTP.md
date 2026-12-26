@@ -1,10 +1,10 @@
 # `serve_http`: design note
 
-**Is it covered by the board 473 deferral? No.** Option B, which CireSnave ruled for on 2026-11-20, is defined as:
+**Is it covered by the deferral ruled on 2026-11-20? No.** Option B, which CireSnave ruled for that day, is defined as:
 
 > **B** only the shared host layer (tool registry, limits, truncation, namespacing, channel push, HTTP via HTTPAnt) over one pinned rmcp.
 
-(Portfolio decision archive, not in this repository: `CIRESNAVE-DECIDED-ARCHIVE.md:8610`; the ruling is at line 8622.) What the ruling defers is the own protocol core (`docs/DESIGN.md` 4b). A client half is not in that list, and this note does not propose one.
+What the ruling defers is the own protocol core (`docs/DESIGN.md` 4b). A client half is not in that list, and this note does not propose one.
 
 Status: `mount_http` is built as proposed, behind the `http` feature. The sections below are the note as written before it, kept for the reasons.
 
