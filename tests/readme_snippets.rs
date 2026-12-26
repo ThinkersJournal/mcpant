@@ -33,6 +33,14 @@ fn truncate_snippet() {
     let tokens: usize = estimate_tokens(4096);
     assert_eq!(tokens, 1024);
     assert!(!t.truncated && !r.truncated);
+
+    let r = fit_reported("a long answer...", 4096);
+    let reply = if r.truncated {
+        ToolReply::text(format!("{}\n[truncated: ask for a narrower query]", r.kept))
+    } else {
+        ToolReply::text(r.kept)
+    };
+    assert_eq!(reply, ToolReply::text("a long answer..."));
 }
 
 #[test]
@@ -48,16 +56,17 @@ fn limits_snippet() {
 }
 
 #[test]
-fn namespace_snippet() -> Result<(), mcpant::namespace::RegisterError> {
+fn namespace_snippet() {
     use mcpant::namespace::{Table, qualify, split};
 
     assert_eq!(qualify("files", "read").as_deref(), Some("files__read"));
     assert_eq!(split("files__read"), Some(("files", "read")));
     let mut table = Table::new();
-    let offered: String = table.register("files", "read")?;
+    let offered: String = table
+        .register("files", "read")
+        .expect("usable and not taken");
     assert_eq!(table.resolve(&offered), Some(("files", "read")));
     assert!(table.register("files", "read").is_err());
-    Ok(())
 }
 
 #[tokio::test]

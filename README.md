@@ -63,7 +63,9 @@ and one async `call(name, args)` answers them. A tool answers with a `ToolReply`
 `.with_structured(value)` to add `structuredContent`, or `value.into()` to send JSON as the text. A failure is a
 `ToolFailure` and comes back as an `isError` result with a stable `code`: `unknown_tool` and `bad_request` from the
 constructors above, `busy` and `timeout` from `limits`, or any code of your own via `ToolFailure::new(code, message)`.
-stdout carries only the protocol, so log to stderr. API docs: <https://docs.rs/mcpant>.
+`ToolBackend` is `Send + Sync + 'static`, so keep state in the struct (behind a lock if it changes). `serve_stdio` returns
+`Ok(())` when the client closes stdin (calls still running are answered first, for up to 60 seconds) and an error if the
+handshake fails. stdout carries only the protocol, so log to stderr. API docs: <https://docs.rs/mcpant>.
 
 ## Features
 
@@ -80,8 +82,8 @@ what a snippet below names. For a basic server, enable `backend` alone.
 | `limits` | `Limited`: a per-call timeout that cancels the call, and a concurrency cap (implies `backend`). |
 | `namespace` | `<server>__<tool>` names for hosts that aggregate servers. |
 
-The snippets below are fragments: they assume the `use` lines and `Greeter` backend from the hello-world, and run inside
-an async function returning `Result`.
+The snippets below, except the complete `http` program, are fragments: they assume the `use` lines and `Greeter` backend
+from the hello-world and run inside an async function.
 
 ### `truncate`
 
@@ -98,8 +100,18 @@ let tokens: usize = estimate_tokens(4096); // 1024: four bytes to the token, rou
 
 Budgets are bytes of the JSON encoding, quotes and escapes included. `fit_reported` keeps the longest prefix that fits,
 never cut inside a character. `within_budget_reported` keeps the leading values that fit (each costs its encoded size plus
-one separator byte). `fit` and `within_budget` are the same without the flag. Put the result in a `ToolReply` and tell the
-model when `truncated` is true.
+one separator byte). `fit` and `within_budget` are the same without the flag. To tell the model, put the notice in the reply text:
+
+```rust
+use mcpant::backend::ToolReply;
+
+let r = fit_reported("a long answer...", 4096);
+let reply = if r.truncated {
+    ToolReply::text(format!("{}\n[truncated: ask for a narrower query]", r.kept))
+} else {
+    ToolReply::text(r.kept)
+};
+```
 
 ### `limits`
 
@@ -123,11 +135,11 @@ use mcpant::namespace::{qualify, split, Table};
 assert_eq!(qualify("files", "read").as_deref(), Some("files__read")); // None if a part sanitises to nothing
 assert_eq!(split("files__read"), Some(("files", "read")));
 let mut table = Table::new();
-let offered: String = table.register("files", "read")?; // Err(RegisterError::Collision(name)) on a duplicate
+let offered: String = table.register("files", "read").expect("usable and not taken"); // Err(RegisterError::Collision(name)) on a duplicate
 assert_eq!(table.resolve(&offered), Some(("files", "read"))); // back to the server's own names
 ```
 
-Each part is sanitised: ASCII letters, digits and `-` are kept, every other character becomes `_`, runs of `_` collapse
+`RegisterError` is `Debug` but not `std::error::Error`, so match on it rather than using `?` into a boxed error. Each part is sanitised: ASCII letters, digits and `-` are kept, every other character becomes `_`, runs of `_` collapse
 and a trailing `_` is dropped, so `__` only ever appears as the separator. This module
 only computes and tracks names; applying them to the tool list you offer is your aggregating host's job.
 

@@ -10,13 +10,34 @@ all rounds: 2026-12-26.
 | 2 | working tree after the rewrite, before commit | original | 12 | 9 |
 | 3 | working tree after the second fix pass | **changed**: told to skip API-signature gaps, so not comparable | 10 | 5 |
 | 4 | `191c412a8a285db56081d5e997eb385813d2dddb` (`0bade74:README.md`) | original (as rounds 1-2) | 11 | 9 |
+| 5 | `2dbdda6555029187c88154b1d090b5dabfbdc5f8` (`a0a164b:README.md`) | original (as rounds 1, 2, 4) | 13 | 7 |
 
 Round 4's 9: no per-snippet feature line; HTTP snippet not standalone; no httpant version; `bind` not marked as
 HTTPAnt's; channel snippet needs a `Peer` that `BackendServer` does not expose; channel value type not given; channel
 with `BackendServer` not shown; no `limits` plus `http` code; no `truncate` to `ToolReply` example. Two more were partial
 (namespace import and duplicate behaviour; the five spec revisions not named).
 
-Reading: the count is flat (9, 9, 9) but the gaps are not the same ones. Each round's fixes were verified against the
+Round 5's 7 (blob `2dbdda65`): `ToolBackend` bounds and state not stated; `tool()` argument types not given; when
+`serve_stdio` returns not stated; no `truncate` to `ToolReply` example (carried over from round 4); namespace use not shown
+end to end, and `RegisterError` is not `std::error::Error`, so the snippet's `?` would not compile into a boxed error (a
+real bug the reader's question exposed); channel snippet still needs a `Peer` (carried over); the HTTP snippet is a full
+`main` while the page called all snippets fragments. Six reported gaps did not hold: `ToolDefinition` "unused import" (it
+is used), `Limits` `non_exhaustive` (it is not), budget quoting (the README already says quotes are included), and three
+API-reference details (edition, `into()` types, the list of error codes).
+
+**Gap kinds across rounds (what the reader asked about):** (1) worked examples of each headline integration (truncate into
+a reply, namespace end to end, channel push), asked in every round and fixed for truncate and namespace only after being
+asked twice; (2) trait contracts and lifecycle (`Send + Sync`, when `serve_stdio` returns, what `bind` returns); (3)
+snippet completeness and consistency (imports, `Greeter`, `?` without a matching error type, fragment versus program);
+(4) references to files outside the crates.io package; (5) API-reference detail (argument types, error-code lists) that
+docs.rs covers. Kinds 1 to 3 are README's job and keep yielding gaps; kinds 4 and 5 are partly by design.
+
+**Verdict at round 5: not converged.** The README keeps yielding new gaps (9, 9, 9, 7 verified on comparable briefs), as
+each fix exposes the next level of detail. Stopped at round 5 as pm-ants set. The fixes made after round 5 (the truncate
+example, the `serve_stdio` lifecycle sentence, the `Send + Sync` note, the `RegisterError` fix, the fragment note) are
+**not** re-read by a reader; the truncate, namespace and http snippets compile in `tests/readme_snippets.rs`.
+
+Reading: the count is roughly flat (9, 9, 9, then 7) but the gaps are not the same ones. Each round's fixes were verified against the
 source, and the reader then reports new snippet-level detail. So it is **not converged to 0**, and equal counts here do
 not show the README stopped improving. What did change: the README snippets now compile and run
 (`tests/readme_snippets.rs`, except the channel one), and the structural gaps (stale install note, HTTP contradiction,
