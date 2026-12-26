@@ -12,6 +12,7 @@ all rounds: 2026-12-26.
 | 4 | `191c412a8a285db56081d5e997eb385813d2dddb` (`0bade74:README.md`) | original (as rounds 1-2) | 11 | 9 |
 | 5 | `2dbdda6555029187c88154b1d090b5dabfbdc5f8` (`a0a164b:README.md`) | original (as rounds 1, 2, 4) | 13 | 7 |
 | 6 | `9f83cd96007dc169e1b4b61f29f48c0d62822e09` (`362d87d:README.md`) | original (as rounds 1, 2, 4, 5) | 11 | 4 (+2 partial) |
+| 7 | `bb88ea4ad2ce1aa8767830da3db84f85ee6f1072` (`65eb3b2:README.md`) | original (as rounds 1, 2, 4, 5, 6) | 12 | 3 (+1 partial) |
 
 Round 4's 9: no per-snippet feature line; HTTP snippet not standalone; no httpant version; `bind` not marked as
 HTTPAnt's; channel snippet needs a `Peer` that `BackendServer` does not expose; channel value type not given; channel
@@ -33,6 +34,15 @@ not returned from a `call`; HTTP session and authentication detail), five API-re
 comparable brief: 9, 9, 9, 7, 4. Two were fixed after round 6 (a serve line in the `limits` snippet; `Unusable` named) and not re-read; the channel gap
 stays, since `BackendServer` exposes no `Peer`.
 
+Round 7 (blob `bb88ea4a`, the README with the round-6 fixes re-read): 3 verified: the `channel` feature already depends on
+rmcp and the README did not say which rmcp line or feature the handler needs; `channel` still needs a `Peer`
+(`BackendServer` does not expose one), and the rule that `meta` keys must be identifiers was not stated; the README did
+not say that mcpant does not re-export HTTPAnt, which is why `httpant` is a separate dependency. One partial: advice to
+match on `RegisterError` came without its import. Eight reported gaps did not hold or are API-reference detail (`Limits`
+is not `non_exhaustive`; `tool()` and `into()` types; `Send` on the call future; `limits` ordering). All four were fixed
+after round 7 (rmcp line and feature named, `meta` key rule, no-re-export note, `RegisterError` import) and are not yet
+re-read; the `Peer` limitation is stated in the README, not removable by wording.
+
 **Gap kinds across rounds (what the reader asked about):** (1) worked examples of each headline integration (truncate into
 a reply, namespace end to end, channel push), asked in every round and fixed for truncate and namespace only after being
 asked twice; (2) trait contracts and lifecycle (`Send + Sync`, when `serve_stdio` returns, what `bind` returns); (3)
@@ -40,7 +50,7 @@ snippet completeness and consistency (imports, `Greeter`, error handling in the 
 (4) references to files outside the crates.io package; (5) API-reference detail (argument types, error-code lists) that
 docs.rs covers. Kinds 1 to 3 are README's job and keep yielding gaps; kinds 4 and 5 are partly by design.
 
-**Verdict: not converged, trending down.** Verified gaps on the comparable brief: 9, 9, 9, 7, 4; the remaining ones are
+**Verdict: not converged, trending down.** Verified gaps on the comparable brief: 9, 9, 9, 7, 4, 3; the remaining ones are
 mostly the channel limitation and API-reference detail. Round 5 was the first stop; round 6 was run on the post-fix README. The fixes made after round 5 (the truncate
 example, the `serve_stdio` lifecycle sentence, the `Send + Sync` note, the `RegisterError` fix, the fragment note) are
 **not** re-read by a reader; the truncate, namespace and http snippets compile in `tests/readme_snippets.rs`.

@@ -140,13 +140,14 @@ let offered: String = table.register("files", "read").expect("usable and not tak
 assert_eq!(table.resolve(&offered), Some(("files", "read"))); // back to the server's own names
 ```
 
-`RegisterError` is `Debug` but not `std::error::Error`, so match on it rather than using `?` into a boxed error. Each part is sanitised: ASCII letters, digits and `-` are kept, every other character becomes `_`, runs of `_` collapse
+`RegisterError` is `Debug` but not `std::error::Error`, so handle the `Err` (`use mcpant::namespace::RegisterError` to match its variants) rather than using `?` into a boxed error. Each part is sanitised: ASCII letters, digits and `-` are kept, every other character becomes `_`, runs of `_` collapse
 and a trailing `_` is dropped, so `__` only ever appears as the separator. This module
 only computes and tracks names; applying them to the tool list you offer is your aggregating host's job.
 
 ### `channel`
 
-Needs `cargo add rmcp` at the version mcpant pins (see the top of this file) and your own rmcp handler, because `notify`
+The `channel` feature already depends on rmcp, so a project that uses it has rmcp in its lockfile. Add rmcp to your own
+`Cargo.toml` too (`cargo add rmcp@3.17 --features server`, the line mcpant pins), because you write the handler: `notify`
 takes an rmcp `Peer<RoleServer>`, which `BackendServer` does not expose.
 
 ```rust
@@ -158,14 +159,14 @@ let (key, value) = channel::capability(); // (String, serde_json::Map<String, Va
 channel::notify(&peer, "pm", "build finished", &[("room", "ci")]).await?;
 ```
 
-The body and `meta` values are escaped so they cannot close the `<channel>` tag or hide control characters. A complete
+`meta` keys must be identifiers (Claude Code turns them into tag attributes). The body and `meta` values are escaped so they cannot close the `<channel>` tag or hide control characters. A complete
 rmcp server doing this is [`tests/channel_wire.rs`](https://github.com/ThinkersJournal/mcpant/blob/main/tests/channel_wire.rs).
 
 ### `http`
 
 ```sh
 cargo add mcpant --features http
-cargo add httpant@0.10 # the HTTPAnt line mcpant builds against; `mount_http` takes its `Server`
+cargo add httpant@0.10 # mcpant does not re-export HTTPAnt: `mount_http` takes your `httpant::Server`, so add the same 0.10 line
 ```
 
 ```rust
