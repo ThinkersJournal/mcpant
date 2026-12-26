@@ -15,7 +15,7 @@ use rmcp::model::{
     CallToolRequestParams, CallToolResponse, CallToolResult, ContentBlock, ListToolsResult,
     PaginatedRequestParams, ServerCapabilities, ServerConfig, Tool,
 };
-use rmcp::service::{RequestContext, ServerInitializeError};
+use rmcp::service::{NotificationContext, Peer, RequestContext, ServerInitializeError};
 use rmcp::transport::async_rw::AsyncRwTransport;
 use rmcp::{ErrorData as McpError, RoleServer, ServerHandler};
 
@@ -126,11 +126,14 @@ pub trait ToolBackend: Send + Sync + 'static {
     ) -> impl Future<Output = Result<ToolReply, ToolFailure>> + Send;
 }
 
+type PeerHook = Arc<dyn Fn(Peer<RoleServer>) + Send + Sync>;
+
 /// Serves a [`ToolBackend`] as an rmcp server.
 pub struct BackendServer<B> {
     backend: Arc<B>,
     instructions: Option<String>,
     server_info: Option<(String, String)>,
+    peer_hook: Option<PeerHook>,
 }
 
 impl<B> Clone for BackendServer<B> {
@@ -139,6 +142,7 @@ impl<B> Clone for BackendServer<B> {
             backend: Arc::clone(&self.backend),
             instructions: self.instructions.clone(),
             server_info: self.server_info.clone(),
+            peer_hook: self.peer_hook.clone(),
         }
     }
 }
@@ -151,6 +155,7 @@ impl<B: ToolBackend> BackendServer<B> {
             backend: Arc::new(backend),
             instructions: None,
             server_info: None,
+            peer_hook: None,
         }
     }
 
@@ -159,6 +164,22 @@ impl<B: ToolBackend> BackendServer<B> {
     #[must_use]
     pub fn with_server_info(mut self, name: impl Into<String>, version: impl Into<String>) -> Self {
         self.server_info = Some((name.into(), version.into()));
+        self
+    }
+
+    /// Call `hook` with the connection's [`Peer`], once per connection, when the client has sent
+    /// `notifications/initialized`. Not before: a connection that never completes the handshake never calls it.
+    ///
+    /// The `Peer` is cloneable and outlives the call. `Peer::send_notification` is async and pushes to this client
+    /// (the `channel::notify` function of the `channel` feature takes one), and `Peer::is_transport_closed` turns `true`
+    /// once the connection has ended. Over HTTP each session is a connection, so the hook runs once per session. The
+    /// hook is synchronous: store the `Peer` (or send it down a channel) and return.
+    #[must_use]
+    pub fn with_peer_hook(
+        mut self,
+        hook: impl Fn(Peer<RoleServer>) + Send + Sync + 'static,
+    ) -> Self {
+        self.peer_hook = Some(Arc::new(hook));
         self
     }
 
@@ -259,6 +280,12 @@ impl<B: ToolBackend> ServerHandler for BackendServer<B> {
         match &self.instructions {
             Some(text) => info.with_instructions(text.clone()),
             None => info,
+        }
+    }
+
+    async fn on_initialized(&self, context: NotificationContext<RoleServer>) {
+        if let Some(hook) = &self.peer_hook {
+            hook(context.peer);
         }
     }
 

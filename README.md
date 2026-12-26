@@ -147,21 +147,32 @@ only computes and tracks names; applying them to the tool list you offer is your
 
 ### `channel`
 
-The `channel` feature already depends on rmcp, so a project that uses it has rmcp in its lockfile. Add rmcp to your own
-`Cargo.toml` too (`cargo add rmcp@3.17 --features server`, the line mcpant pins), because you write the handler: `notify`
-takes an rmcp `Peer<RoleServer>`, which `BackendServer` does not expose.
+The `channel` feature already depends on rmcp, so a project that uses it has rmcp in its lockfile. `notify` takes an rmcp
+`Peer<RoleServer>`. With the `backend` feature too, `BackendServer::with_peer_hook` hands you the connection's `Peer`
+(add `cargo add rmcp@3.17 --features server`, the line mcpant pins, to name its type). The hook runs once per connection,
+after the client has sent `notifications/initialized` and not before; over HTTP each session is a connection. The `Peer` is
+cloneable, `Peer::send_notification` pushes to that client, and `Peer::is_transport_closed` is `false` while the client is
+connected and `true` after its input ends. `BackendServer` does not declare the `claude/channel` capability for you.
 
 ```rust
+use std::sync::{Arc, Mutex};
 use mcpant::channel;
+use rmcp::{RoleServer, service::Peer};
+
+// Keep the connection's Peer when the client has initialised (the hook is synchronous: store it and return).
+let slot: Arc<Mutex<Option<Peer<RoleServer>>>> = Arc::default();
+let keep = Arc::clone(&slot);
+let server = BackendServer::new(Greeter).with_peer_hook(move |peer| *keep.lock().unwrap() = Some(peer));
 
 // Declare it: put this pair in the `experimental` capabilities of your rmcp server info.
 let (key, value) = channel::capability(); // (String, serde_json::Map<String, Value>) = ("claude/channel", {})
 // Push one event (from: &str, body: &str, meta: &[(&str, &str)]) to the connected client:
+let peer = slot.lock().unwrap().clone().expect("a client has initialised");
 channel::notify(&peer, "pm", "build finished", &[("room", "ci")]).await?;
 ```
 
-`meta` keys must be identifiers (Claude Code turns them into tag attributes). The body and `meta` values are escaped so they cannot close the `<channel>` tag or hide control characters. A complete
-rmcp server doing this is [`tests/channel_wire.rs`](https://github.com/ThinkersJournal/mcpant/blob/main/tests/channel_wire.rs).
+`meta` keys must be identifiers (Claude Code turns them into tag attributes). The body and `meta` values are escaped so they cannot close the `<channel>` tag or hide control characters. A server
+that declares the capability itself and pushes is [`tests/channel_wire.rs`](https://github.com/ThinkersJournal/mcpant/blob/main/tests/channel_wire.rs).
 
 ### `http`
 
