@@ -13,6 +13,7 @@ all rounds: 2026-12-26.
 | 5 | `2dbdda6555029187c88154b1d090b5dabfbdc5f8` (`a0a164b:README.md`) | original (as rounds 1, 2, 4) | 13 | 7 |
 | 6 | `9f83cd96007dc169e1b4b61f29f48c0d62822e09` (`362d87d:README.md`) | original (as rounds 1, 2, 4, 5) | 11 | 4 (+2 partial) |
 | 7 | `bb88ea4ad2ce1aa8767830da3db84f85ee6f1072` (`65eb3b2:README.md`) | original (as rounds 1, 2, 4, 5, 6) | 12 | 3 (+1 partial) |
+| 8 | `b59b88d88f3fd8a0b7e96b9930f5d2d608f07c37` (`73c8496:README.md`) | original (as rounds 1, 2, 4, 5, 6, 7) | 12 | 2 |
 
 Round 4's 9: no per-snippet feature line; HTTP snippet not standalone; no httpant version; `bind` not marked as
 HTTPAnt's; channel snippet needs a `Peer` that `BackendServer` does not expose; channel value type not given; channel
@@ -43,6 +44,17 @@ is not `non_exhaustive`; `tool()` and `into()` types; `Send` on the call future;
 after round 7 (rmcp line and feature named, `meta` key rule, no-re-export note, `RegisterError` import) and are not yet
 re-read; the `Peer` limitation is stated in the README, not removable by wording.
 
+Round 8 (blob `b59b88d8`, the README with the round-7 fixes re-read): 2 verified. (1) `channel` push cannot be completed from the README
+alone because `BackendServer` exposes no `Peer` (the reader raised it three ways: undefined `peer`, capability wiring,
+whether `channel` combines with `BackendServer`); the README states this and points to a repository test, and no wording
+removes it, only an API addition. (2) The README called the `http` program complete while its `Greeter` is defined in the
+hello-world; reworded after round 8, not re-read. Ten reported gaps did not hold or are API-reference detail. One of them
+(`ToolReply::text` given a `&str`) is contradicted by a compiling snippet in `tests/readme_snippets.rs`.
+
+**Stop (round 8):** verified counts on the comparable brief are 9, 9, 9, 7, 4, 3, 2. The trial is not at 0: the remaining
+verified gap is the `channel` `Peer` limitation, which is the same one in rounds 4 to 8 and is not a wording problem.
+Stopping here is the lane's proposal for pm-ants to accept or overrule.
+
 **Gap kinds across rounds (what the reader asked about):** (1) worked examples of each headline integration (truncate into
 a reply, namespace end to end, channel push), asked in every round and fixed for truncate and namespace only after being
 asked twice; (2) trait contracts and lifecycle (`Send + Sync`, when `serve_stdio` returns, what `bind` returns); (3)
@@ -50,7 +62,7 @@ snippet completeness and consistency (imports, `Greeter`, error handling in the 
 (4) references to files outside the crates.io package; (5) API-reference detail (argument types, error-code lists) that
 docs.rs covers. Kinds 1 to 3 are README's job and keep yielding gaps; kinds 4 and 5 are partly by design.
 
-**Verdict: not converged, trending down.** Verified gaps on the comparable brief: 9, 9, 9, 7, 4, 3; the remaining ones are
+**Verdict: not converged, trending down.** Verified gaps on the comparable brief: 9, 9, 9, 7, 4, 3, 2; the remaining ones are
 mostly the channel limitation and API-reference detail. Round 5 was the first stop; round 6 was run on the post-fix README. The fixes made after round 5 (the truncate
 example, the `serve_stdio` lifecycle sentence, the `Send + Sync` note, the `RegisterError` fix, the fragment note) are
 **not** re-read by a reader; the truncate, namespace and http snippets compile in `tests/readme_snippets.rs`.

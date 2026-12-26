@@ -82,7 +82,8 @@ what a snippet below names. For a basic server, enable `backend` alone.
 | `limits` | `Limited`: a per-call timeout that cancels the call, and a concurrency cap (implies `backend`). |
 | `namespace` | `<server>__<tool>` names for hosts that aggregate servers. |
 
-The snippets below, except the complete `http` program, are fragments: they assume the `use` lines and `Greeter` backend
+The snippets below are fragments, and the `http` one is a whole program only once the `Greeter` backend of the hello-world
+is in scope: they assume the `use` lines and `Greeter` backend
 from the hello-world and run inside an async function.
 
 ### `truncate`
