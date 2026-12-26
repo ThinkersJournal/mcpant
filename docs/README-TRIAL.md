@@ -11,6 +11,7 @@ all rounds: 2026-12-26.
 | 3 | working tree after the second fix pass | **changed**: told to skip API-signature gaps, so not comparable | 10 | 5 |
 | 4 | `191c412a8a285db56081d5e997eb385813d2dddb` (`0bade74:README.md`) | original (as rounds 1-2) | 11 | 9 |
 | 5 | `2dbdda6555029187c88154b1d090b5dabfbdc5f8` (`a0a164b:README.md`) | original (as rounds 1, 2, 4) | 13 | 7 |
+| 6 | `9f83cd96007dc169e1b4b61f29f48c0d62822e09` (`362d87d:README.md`) | original (as rounds 1, 2, 4, 5) | 11 | 4 (+2 partial) |
 
 Round 4's 9: no per-snippet feature line; HTTP snippet not standalone; no httpant version; `bind` not marked as
 HTTPAnt's; channel snippet needs a `Peer` that `BackendServer` does not expose; channel value type not given; channel
@@ -25,6 +26,13 @@ maps it with `.expect(...)`); channel snippet still needs a `Peer` (carried over
 is used), `Limits` `non_exhaustive` (it is not), budget quoting (the README already says quotes are included), and three
 API-reference details (edition, `into()` types, the list of error codes).
 
+Round 6 (blob `9f83cd96`, the README after the round-5 fixes): 4 verified: the `limits` snippet never shows the
+backend being served; `channel` still needs a `Peer` (carried over from rounds 4 and 5); `capability()`'s use in rmcp
+server info is not shown; `RegisterError`'s second variant (`Unusable`) was not named. Two partial (the truncate reply is
+not returned from a `call`; HTTP session and authentication detail), five API-reference detail. Verified counts on the
+comparable brief: 9, 9, 9, 7, 4. Two were fixed after round 6 (a serve line in the `limits` snippet; `Unusable` named) and not re-read; the channel gap
+stays, since `BackendServer` exposes no `Peer`.
+
 **Gap kinds across rounds (what the reader asked about):** (1) worked examples of each headline integration (truncate into
 a reply, namespace end to end, channel push), asked in every round and fixed for truncate and namespace only after being
 asked twice; (2) trait contracts and lifecycle (`Send + Sync`, when `serve_stdio` returns, what `bind` returns); (3)
@@ -32,8 +40,8 @@ snippet completeness and consistency (imports, `Greeter`, error handling in the 
 (4) references to files outside the crates.io package; (5) API-reference detail (argument types, error-code lists) that
 docs.rs covers. Kinds 1 to 3 are README's job and keep yielding gaps; kinds 4 and 5 are partly by design.
 
-**Verdict at round 5: not converged.** The README keeps yielding new gaps (9, 9, 9, 7 verified on comparable briefs), as
-each fix exposes the next level of detail. Stopped at round 5 as pm-ants set. The fixes made after round 5 (the truncate
+**Verdict: not converged, trending down.** Verified gaps on the comparable brief: 9, 9, 9, 7, 4; the remaining ones are
+mostly the channel limitation and API-reference detail. Round 5 was the first stop; round 6 was run on the post-fix README. The fixes made after round 5 (the truncate
 example, the `serve_stdio` lifecycle sentence, the `Send + Sync` note, the `RegisterError` fix, the fragment note) are
 **not** re-read by a reader; the truncate, namespace and http snippets compile in `tests/readme_snippets.rs`.
 
@@ -54,3 +62,9 @@ Not fixable in the README alone: channel push needs an rmcp `Peer` that `Backend
   **reasoned, not proven**.
 - 2 timeouts, `truncate.rs:66`: **detected by hang** (the loop never ends), one baseline sample, baseline test time 46 s
   against a 231 s limit (5x). Not "caught by a test".
+
+## Mutation record for code changed since the whole-crate run
+
+`git diff 9b416e0 HEAD -- src` is three added `#[test]` functions (`channel.rs`, `truncate.rs`) and no production line.
+`cargo mutants --list --all-features` at HEAD (`362d87d`, 2026-12-26): 115 mutants, the same count as at `9b416e0`
+(control: N > 0 and equal). The totals in the section above therefore stand for production code.

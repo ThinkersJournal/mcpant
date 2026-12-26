@@ -121,6 +121,7 @@ use mcpant::limits::{Limited, Limits};
 
 let limits = Limits { call_timeout: Some(Duration::from_secs(30)), max_concurrent: Some(8) }; // None = no limit
 let server = BackendServer::new(Limited::new(Greeter, limits)); // `Limited` is itself a `ToolBackend`
+server.serve_stdio().await?; // or `.mount_http(...)` as in the `http` section
 ```
 
 `Limits` implements `Default` (no limits). A call past the timeout is cancelled (its future is dropped) and fails with
@@ -135,7 +136,7 @@ use mcpant::namespace::{qualify, split, Table};
 assert_eq!(qualify("files", "read").as_deref(), Some("files__read")); // None if a part sanitises to nothing
 assert_eq!(split("files__read"), Some(("files", "read")));
 let mut table = Table::new();
-let offered: String = table.register("files", "read").expect("usable and not taken"); // Err(RegisterError::Collision(name)) on a duplicate
+let offered: String = table.register("files", "read").expect("usable and not taken"); // Err(RegisterError::Collision(name)) if taken, Err(RegisterError::Unusable) if a part sanitises to nothing
 assert_eq!(table.resolve(&offered), Some(("files", "read"))); // back to the server's own names
 ```
 
