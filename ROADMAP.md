@@ -10,5 +10,5 @@ over a pinned rmcp, own protocol core deferred. State at 2026-11-26:
 3. **Done: first publish and first consumers** (read from the crates.io index, 2026-12-25).
    - **3a. rust-analyzer-mcp-server: done.** Its 0.3.0 depends on `mcpant ^0.1.0` (`backend`).
    - **3b. json-mcp-server: done.** Its 0.5.0 depends on `mcpant ^0.2.0` (`backend`); merged as its #24.
-   - Open: the MoCoPr end-of-life README pointer (no yank), which waited for the first consumer to ship.
+   - **3c. MoCoPr end-of-life README pointer: done, no yank.** `ciresnave/MoCoPr` `origin/main` is `ce07f16` ("README: superseded by mcpant (#5)"); its README opens with "Superseded by mcpant" and links the crate. Read 2026-12-26 (control: serde 1.0.230 on the same crates.io read). crates.io still lists `mocopr` 0.1.0, so the pointer is on GitHub and not yet in a published package; publishing it is the project owner's call.
 4. **Done (0.0.8):** the `RUSTSEC-2026-0543` ignore is gone from `deny.toml`; `chrono` is no longer in the lockfile.
