@@ -1,6 +1,6 @@
 # README claims census
 
-What each claim in `README.md` rests on. Read by hand on 2026-12-25 against `main` at `b89eeef`. "Tested" means a named test fails if the claim stops being true. "By hand" means someone checked it and nothing would catch a change. "Untested" means neither.
+What each claim in `README.md` rests on. Read by hand on 2026-12-25 against `main` at `b89eeef`; updated 2026-12-26 on branch `work/mcpant-next10` at `e342cab` (README rewritten, tests added), not yet on `main`. "Tested" means a named test fails if the claim stops being true. "By hand" means someone checked it and nothing would catch a change. "Untested" means neither.
 
 ## Tested
 
@@ -16,6 +16,10 @@ What each claim in `README.md` rests on. Read by hand on 2026-12-25 against `mai
 | rmcp's `StreamableHttpService` mounts on HTTPAnt | `rmcp_streamable_http_serves_from_a_running_httpant_server`, `a_channel_event_reaches_an_http_client_and_we_record_which_stream` |
 | A keyed rate limit can sit in front of the mount | `a_client_over_budget_gets_429_and_another_client_is_unaffected` |
 | rmcp sends MRTR `inputRequests` when asked (with the capability declared) | `rmcp_311_resources_prompts_and_cache_hints_report` |
+| The README's `truncate`, `limits`, `namespace` and `http` code snippets compile and run | `truncate_snippet`, `limits_snippet`, `namespace_snippet`, `http_snippet` in `tests/readme_snippets.rs` (the `channel` snippet needs an rmcp `Peer` and is not covered; the hello-world is `examples/hello.rs`, built by CI) |
+| `serve_stdio` answers `initialize` on a real process's stdout and ends when stdin closes | `serve_stdio_answers_initialize_on_stdout_and_ends_when_stdin_closes` (the test re-runs its own binary; it reads the first protocol line and does not prove stdout holds nothing else) |
+| A JSON-RPC error reply clears a pending request, so closing stdin does not wait the full 60 s | `a_request_answered_with_a_jsonrpc_error_is_not_waited_for` |
+| `Limited` offers the inner backend's tools unchanged | `limits_pass_the_inner_definitions_through_unchanged` |
 | rmcp is correct on the tools path in all five spec revisions | `rmcp_311_differential_report` and `rmcp_311_resources_prompts_and_cache_hints_report` fail on any `DIFF` line (`a_report_holding_a_diff_line_fails` holds that rule). |
 
 ## By hand
@@ -31,12 +35,15 @@ What each claim in `README.md` rests on. Read by hand on 2026-12-25 against `mai
 
 | Claim | Note |
 |---|---|
-| "5 commands plus one paste, 49 s to a running server" | A dated measurement (2026-11-26), with a path dependency. |
-| Tool output on stdio carries only the protocol (stdout) | No test captures a real process's stdout; wire tests use in-memory pipes. |
+| The README's feature-by-feature prose (budget bytes, `busy`/`timeout` codes, sanitising rule, loopback `Host`) | Checked against the source on 2026-12-26 while writing it; only the behaviours named in the Tested table would fail a test. |
+| Tool output on stdio carries only the protocol (stdout) | `serve_stdio_process.rs` runs a real process but only checks the first line; nothing asserts that no other byte reaches stdout. |
 | `truncate` is lifted from sageant, credited | Provenance, recorded in `docs/DESIGN.md` section 7. |
 | A real Claude Code client on the channel, and minutes-long SSE streams | Listed by the README as unexercised. |
 
 ## Stale in the README at `b89eeef`
 
-- "rmcp 3.12 at this writing": the dependency bump moves it to 3.17.
-- "0.1.0 is on crates.io": crates.io shows 0.2.0.
+Both fixed on the branch (the README no longer carries either line): "rmcp 3.12 at this writing" is now 3.17; "0.1.0 is on crates.io" is now "Published releases are on crates.io" with a CHANGELOG link. The "5 commands plus one paste, 49 s" measurement was removed.
+
+## Mutation testing, whole crate at `9b416e0`, `--all-features`
+
+115 mutants: 71 caught, 10 missed, 32 unviable, 2 timeouts. After the new tests, the affected 54: 35 caught, 2 missed (`truncate.rs:65:45`, equivalent by reasoning, not proven), 15 unviable, 2 timeouts (`truncate.rs:66`, detected by hang; one baseline sample, 46 s against a 231 s limit). The README reader trial, five rounds, is in `docs/README-TRIAL.md` and is not converged.
