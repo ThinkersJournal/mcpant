@@ -184,9 +184,5 @@ async fn rmcp_311_differential_report() {
     for l in &report {
         println!("{l}");
     }
-    // Negative control: the report must contain at least one OK, or the harness validated nothing.
-    assert!(
-        report.iter().any(|l| l.contains(" OK ")),
-        "harness produced no OK line"
-    );
+    schema::assert_conforms(&report);
 }

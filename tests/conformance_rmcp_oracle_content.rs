@@ -306,10 +306,7 @@ async fn rmcp_311_resources_prompts_and_cache_hints_report() {
             "wrong shape passed {def}"
         );
     }
-    assert!(
-        report.iter().any(|l| l.contains(" OK ")),
-        "harness produced no OK line"
-    );
+    schema::assert_conforms(&report);
 }
 
 /// MRTR: a tool answers `InputRequiredResult`; the retry echoes `requestState`. Only 2026-07-28 has `resultType: input_required`;
