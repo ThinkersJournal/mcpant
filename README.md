@@ -152,7 +152,10 @@ The `channel` feature already depends on rmcp, so a project that uses it has rmc
 (add `cargo add rmcp@3.17 --features server`, the line mcpant pins, to name its type). The hook runs once per connection,
 after the client has sent `notifications/initialized` and not before; over HTTP each session is a connection. The `Peer` is
 cloneable, `Peer::send_notification` pushes to that client, and `Peer::is_transport_closed` is `false` while the client is
-connected and `true` after its input ends. `BackendServer` does not declare the `claude/channel` capability for you.
+connected and `true` after its input ends. `BackendServer::with_experimental_capability(key, map)` puts a capability next to
+`tools` in the `initialize` result (with none declared there is no `experimental` entry), so declare `claude/channel` with
+it. `with_instructions(text)` sets the `instructions` the client reads, and `with_protocol_cap(ProtocolVersion::V_2025_06_18)`
+(`mcpant::backend::ProtocolVersion`) makes the server answer a newer request with that version and grant an older one as asked.
 
 ```rust
 use std::sync::{Arc, Mutex};
@@ -162,17 +165,18 @@ use rmcp::{RoleServer, service::Peer};
 // Keep the connection's Peer when the client has initialised (the hook is synchronous: store it and return).
 let slot: Arc<Mutex<Option<Peer<RoleServer>>>> = Arc::default();
 let keep = Arc::clone(&slot);
-let server = BackendServer::new(Greeter).with_peer_hook(move |peer| *keep.lock().unwrap() = Some(peer));
-
-// Declare it: put this pair in the `experimental` capabilities of your rmcp server info.
 let (key, value) = channel::capability(); // (String, serde_json::Map<String, Value>) = ("claude/channel", {})
+let server = BackendServer::new(Greeter)
+    .with_experimental_capability(key, value) // declared in the initialize result, next to `tools`
+    .with_peer_hook(move |peer| *keep.lock().unwrap() = Some(peer));
+
 // Push one event (from: &str, body: &str, meta: &[(&str, &str)]) to the connected client:
 let peer = slot.lock().unwrap().clone().expect("a client has initialised");
 channel::notify(&peer, "pm", "build finished", &[("room", "ci")]).await?;
 ```
 
 `meta` keys must be identifiers (Claude Code turns them into tag attributes). The body and `meta` values are escaped so they cannot close the `<channel>` tag or hide control characters. A server
-that declares the capability itself and pushes is [`tests/channel_wire.rs`](https://github.com/ThinkersJournal/mcpant/blob/main/tests/channel_wire.rs).
+built directly on rmcp that declares the capability and pushes is [`tests/channel_wire.rs`](https://github.com/ThinkersJournal/mcpant/blob/main/tests/channel_wire.rs).
 
 ### `http`
 

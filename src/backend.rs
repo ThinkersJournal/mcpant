@@ -8,6 +8,8 @@
 //! The shape is lifted from the `sageant-mcp` crate (sageant, MIT OR Apache-2.0, credit the sageant project; DESIGN.md
 //! section 7 has the per-file provenance trace). The trait, [`ToolFailure`], [`ToolReply`] and the async signature are new here.
 
+use std::borrow::Cow;
+use std::collections::BTreeMap;
 use std::future::Future;
 use std::sync::Arc;
 
@@ -21,9 +23,11 @@ use rmcp::{ErrorData as McpError, RoleServer, ServerHandler};
 
 use crate::stdio::DrainOnEof;
 
+/// rmcp's protocol version type, re-exported for [`BackendServer::with_protocol_cap`].
+pub use rmcp::model::ProtocolVersion;
 /// rmcp's tool definition, re-exported so a backend needs no direct `rmcp` dependency.
 pub use rmcp::model::Tool as ToolDefinition;
-use serde_json::{Value, json};
+use serde_json::{Map, Value, json};
 use tokio::io::{AsyncRead, AsyncWrite};
 
 /// Why a tool call failed: a short stable `code` for the client and a human `message`.
@@ -134,6 +138,8 @@ pub struct BackendServer<B> {
     instructions: Option<String>,
     server_info: Option<(String, String)>,
     peer_hook: Option<PeerHook>,
+    experimental: BTreeMap<String, Map<String, Value>>,
+    protocol_cap: Option<ProtocolVersion>,
 }
 
 impl<B> Clone for BackendServer<B> {
@@ -143,6 +149,8 @@ impl<B> Clone for BackendServer<B> {
             instructions: self.instructions.clone(),
             server_info: self.server_info.clone(),
             peer_hook: self.peer_hook.clone(),
+            experimental: self.experimental.clone(),
+            protocol_cap: self.protocol_cap.clone(),
         }
     }
 }
@@ -156,6 +164,8 @@ impl<B: ToolBackend> BackendServer<B> {
             instructions: None,
             server_info: None,
             peer_hook: None,
+            experimental: BTreeMap::new(),
+            protocol_cap: None,
         }
     }
 
@@ -164,6 +174,26 @@ impl<B: ToolBackend> BackendServer<B> {
     #[must_use]
     pub fn with_server_info(mut self, name: impl Into<String>, version: impl Into<String>) -> Self {
         self.server_info = Some((name.into(), version.into()));
+        self
+    }
+
+    /// Declare an experimental capability next to `tools` in the `initialize` result: `key` with `value` (use an empty map
+    /// for a bare flag). Call it again for another key. With none declared the result has no `experimental` entry.
+    #[must_use]
+    pub fn with_experimental_capability(
+        mut self,
+        key: impl Into<String>,
+        value: Map<String, Value>,
+    ) -> Self {
+        self.experimental.insert(key.into(), value);
+        self
+    }
+
+    /// Cap the protocol version: the server answers `initialize` with at most `cap`, and grants a client's older request
+    /// as asked. Without a cap rmcp grants the newest version it knows that the client asks for.
+    #[must_use]
+    pub fn with_protocol_cap(mut self, cap: ProtocolVersion) -> Self {
+        self.protocol_cap = Some(cap);
         self
     }
 
@@ -270,7 +300,18 @@ pub fn tool(name: &'static str, description: &'static str, input_schema: Value) 
 
 impl<B: ToolBackend> ServerHandler for BackendServer<B> {
     fn get_info(&self) -> ServerConfig {
-        let mut info = ServerConfig::new(ServerCapabilities::builder().enable_tools().build());
+        let tools = ServerCapabilities::builder().enable_tools();
+        let capabilities = if self.experimental.is_empty() {
+            tools.build()
+        } else {
+            tools
+                .enable_experimental_with(self.experimental.clone())
+                .build()
+        };
+        let mut info = ServerConfig::new(capabilities);
+        if let Some(cap) = &self.protocol_cap {
+            info.protocol_version = cap.clone();
+        }
         if let Some((name, version)) = &self.server_info {
             info = info.with_server_info(rmcp::model::Implementation::new(
                 name.clone(),
@@ -280,6 +321,13 @@ impl<B: ToolBackend> ServerHandler for BackendServer<B> {
         match &self.instructions {
             Some(text) => info.with_instructions(text.clone()),
             None => info,
+        }
+    }
+
+    fn supported_protocol_versions(&self) -> Cow<'static, [ProtocolVersion]> {
+        match &self.protocol_cap {
+            Some(cap) => Cow::Borrowed(ProtocolVersion::known_up_to(cap)),
+            None => Cow::Borrowed(ProtocolVersion::KNOWN_VERSIONS),
         }
     }
 

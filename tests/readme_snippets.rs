@@ -91,12 +91,13 @@ async fn channel_snippet() -> Result<(), Box<dyn std::error::Error + Send + Sync
 
     let slot: Arc<Mutex<Option<Peer<RoleServer>>>> = Arc::default();
     let keep = Arc::clone(&slot);
-    let server = BackendServer::new(Greeter).with_peer_hook(move |peer| {
-        *keep.lock().unwrap() = Some(peer);
-    });
-
     let (key, value) = channel::capability();
-    let _ = (key, value, server);
+    let server = BackendServer::new(Greeter)
+        .with_experimental_capability(key, value)
+        .with_peer_hook(move |peer| *keep.lock().unwrap() = Some(peer))
+        .with_instructions("read me")
+        .with_protocol_cap(mcpant::backend::ProtocolVersion::V_2025_06_18);
+    let _ = server;
     let peer = slot
         .lock()
         .unwrap()
