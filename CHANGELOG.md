@@ -1,6 +1,6 @@
 # Changelog
 
-## [Unreleased]
+## [0.2.4] - 2026-12-26 (allocated by pm-assist; additive: http feature, not breaking)
 
 - New `http` feature (implies `backend`, adds `httpant`): `BackendServer::mount_http` adds the MCP Streamable HTTP routes to an HTTPAnt `Server`. Additive, not breaking.
 
