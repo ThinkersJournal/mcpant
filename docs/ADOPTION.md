@@ -30,9 +30,10 @@ result carrying JSON text. `backend` (`ToolBackend`, `ToolFailure::to_json`, `To
   Schema and a `serde_json::Value`, so adopting `backend` means writing each schema by hand. Blocker: no schema-from-type
   helper in mcpant.
 - Push: `channel::capability()` and `channel::notify(&peer, ...)` cover the declare-and-push pair, and `notify` takes a
-  `Peer`, which a hand-written handler like `PushServer` has. Blocker: `push.rs` sends a method taken from `self.method`
-  (`push.rs:137`), while mcpant's `notify` sends the fixed `notifications/claude/channel`. Whether the two names are the
-  same value in practice was not checked.
+  `Peer`, which a hand-written handler like `PushServer` has. Whether the method name differs: `push.rs` sends the string its `Renderer`
+  supplies (`Renderer::method(&self) -> &str`, `push.rs:68`; copied into `PeerNotifier.method` at `push.rs:555` and used at
+  `push.rs:138`; synapse `origin/main` `9432bfd6`, re-read 2026-12-26), while mcpant's `notify` sends the fixed
+  `notifications/claude/channel`. Whether a synapse renderer returns that same value was not checked.
 - `BackendServer` does not expose a `Peer`, so the push server cannot be built on it.
 
 ## `editant-server`: `http` does not fit as built
