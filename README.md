@@ -3,7 +3,7 @@
 A host layer for [Model Context Protocol](https://modelcontextprotocol.io) servers in Rust, over a pinned
 [`rmcp`](https://crates.io/crates/rmcp) (3.17 at this writing; MSRV **1.89**, the floor of `uuid`, which rmcp's `server` feature pulls). Each layer is an
 opt-in cargo feature, none on by default. MCPAnt does not reimplement the protocol: rmcp is a correct implementation
-of all five spec revisions on the tools path (our conformance suite, `tests/conformance_rmcp_oracle*.rs`, validates
+of all five spec revisions (2024-11-05, 2025-03-26, 2025-06-18, 2025-11-25, 2026-07-28) on the tools path (our conformance suite, `tests/conformance_rmcp_oracle*.rs`, validates
 it against each revision's schema), so MCPAnt adds what rmcp lacks and our servers keep rewriting.
 
 ## Hello, world
@@ -68,7 +68,8 @@ stdout carries only the protocol, so log to stderr. API docs: <https://docs.rs/m
 ## Features
 
 Each is an opt-in cargo feature, none on by default (with none, the crate exposes nothing). They are independent of each
-other, except that `http` and `limits` imply `backend`. For a basic server, enable `backend` alone.
+other, except that `http` and `limits` imply `backend`; `truncate`, `channel` and `namespace` do not need it. Enable only
+what a snippet below names. For a basic server, enable `backend` alone.
 
 | Feature | What |
 |---|---|
@@ -139,7 +140,7 @@ takes an rmcp `Peer<RoleServer>`, which `BackendServer` does not expose.
 use mcpant::channel;
 
 // Declare it: put this pair in the `experimental` capabilities of your rmcp server info.
-let (key, value) = channel::capability(); // ("claude/channel", {})
+let (key, value) = channel::capability(); // (String, serde_json::Map<String, Value>) = ("claude/channel", {})
 // Push one event (from: &str, body: &str, meta: &[(&str, &str)]) to the connected client:
 channel::notify(&peer, "pm", "build finished", &[("room", "ci")]).await?;
 ```
@@ -151,7 +152,7 @@ rmcp server doing this is [`tests/channel_wire.rs`](https://github.com/ThinkersJ
 
 ```sh
 cargo add mcpant --features http
-cargo add httpant
+cargo add httpant@0.10 # the HTTPAnt line mcpant builds against; `mount_http` takes its `Server`
 ```
 
 ```rust
@@ -163,7 +164,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
     // `Greeter` is the backend from the hello-world above.
     let server = BackendServer::new(Greeter)
         .mount_http(Server::new(), "/mcp") // POST, GET and DELETE at /mcp
-        .bind("127.0.0.1:0") // port 0: the OS picks a free port; binds and starts serving
+        .bind("127.0.0.1:0") // HTTPAnt's `bind` returns a running server (`addr()`, `shutdown()`); port 0: the OS picks a free port; binds and starts serving
         .await?;
     println!("MCP at http://{}/mcp", server.addr());
     std::future::pending::<()>().await; // keep the process alive; `server.shutdown().await?` stops it
