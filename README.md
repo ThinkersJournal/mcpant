@@ -178,6 +178,17 @@ channel::notify(&peer, "pm", "build finished", &[("room", "ci")]).await?;
 `meta` keys must be identifiers (Claude Code turns them into tag attributes). The body and `meta` values are escaped so they cannot close the `<channel>` tag or hide control characters. A server
 built directly on rmcp that declares the capability and pushes is [`tests/channel_wire.rs`](https://github.com/ThinkersJournal/mcpant/blob/main/tests/channel_wire.rs).
 
+### `client`
+
+```sh
+cargo add mcpant --features client
+```
+
+`client::Client::connect_io(read, write)` connects to an MCP server over a read/write pair (the server's output, then its input) and
+completes the handshake. `list_tools()` returns its tools; `call(name, args)` returns a `ToolReply` (text, `structured`, `is_error`),
+or `CallError::Failed(ToolFailure)` when the server answered with the `{"error": {"code", "message"}}` text a `BackendServer` sends for a
+coded failure. Tested against a `BackendServer` over a duplex pipe: [`tests/client_wire.rs`](https://github.com/ThinkersJournal/mcpant/blob/main/tests/client_wire.rs).
+
 ### `http`
 
 ```sh
