@@ -51,9 +51,13 @@ removes it, only an API addition. (2) The README called the `http` program compl
 hello-world; reworded after round 8, not re-read. Ten reported gaps did not hold or are API-reference detail. One of them
 (`ToolReply::text` given a `&str`) is contradicted by a compiling snippet in `tests/readme_snippets.rs`.
 
-**Stop (round 8):** verified counts on the comparable brief are 9, 9, 9, 7, 4, 3, 2. The trial is not at 0: the remaining
-verified gap is the `channel` `Peer` limitation, which is the same one in rounds 4 to 8 and is not a wording problem.
-Stopping here is the lane's proposal for pm-ants to accept or overrule.
+**Stopped at 8 rounds, not converged; last edit not re-read by a reader.** Verified counts on the comparable brief are 9,
+9, 9, 7, 4, 3, 2. The remaining verified gap is the `channel` `Peer` limitation, the same one in rounds 4 to 8: the README
+states it, and only an API addition (`BackendServer` exposing a `Peer`) would remove it; no consumer has asked for one.
+The last edit (after round 8: the sentence that the `http` snippet is a whole program once the hello-world `Greeter` is in
+scope) was read against the code on 2026-12-26 instead of by another round: the snippet has its own `#[tokio::main] async fn
+main` and uses `Greeter`, and the same calls compile and run in `http_snippet` (`tests/readme_snippets.rs`). That is a read
+of one sentence, not a reader trial.
 
 **Gap kinds across rounds (what the reader asked about):** (1) worked examples of each headline integration (truncate into
 a reply, namespace end to end, channel push), asked in every round and fixed for truncate and namespace only after being
