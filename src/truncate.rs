@@ -101,6 +101,25 @@ mod tests {
     }
 
     #[test]
+    fn each_value_costs_its_size_plus_exactly_one_separator_byte() {
+        let v = vec![json!("aaaa"), json!("bbbb"), json!("cccc")]; // 6 bytes each, 7 with the separator
+        let kept = |budget| within_budget(v.clone(), budget).len();
+        assert_eq!((kept(6), kept(7), kept(13), kept(14)), (0, 1, 1, 2));
+        assert_eq!((kept(20), kept(21)), (2, 3));
+    }
+
+    #[test]
+    fn fit_cuts_at_the_exact_limit_and_one_past_it() {
+        let s = "abcdef"; // encodes to 8 bytes with its quotes
+        assert_eq!(fit(s, 8), "abcdef");
+        assert_eq!(fit(s, 7), "abcde");
+        assert_eq!(fit(s, 3), "a");
+        assert_eq!(fit(s, 2), "");
+        assert_eq!(fit("a", 3), "a");
+        assert_eq!(fit("ab", 3), "a");
+    }
+
+    #[test]
     fn fit_never_cuts_inside_a_character_and_counts_escapes() {
         let s = "héllo wörld";
         for b in 0..30 {

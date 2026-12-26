@@ -8,6 +8,18 @@ use rmcp::{ServiceExt, model::Tool};
 use serde_json::{Value, json};
 use tokio::io::{AsyncBufReadExt, AsyncWriteExt, BufReader, duplex};
 
+#[test]
+fn tool_carries_its_name_description_and_schema() {
+    let t = mcpant::backend::tool(
+        "greet",
+        "Say hello",
+        json!({"type": "object", "title": "x"}),
+    );
+    assert_eq!(t.name, "greet");
+    assert_eq!(t.description.as_deref(), Some("Say hello"));
+    assert_eq!(t.input_schema["title"], "x");
+}
+
 struct Echo;
 
 impl ToolBackend for Echo {

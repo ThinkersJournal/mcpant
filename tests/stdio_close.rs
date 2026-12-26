@@ -103,6 +103,20 @@ async fn the_wait_after_close_is_capped() {
 }
 
 #[tokio::test(start_paused = true)]
+async fn a_request_answered_with_a_jsonrpc_error_is_not_waited_for() {
+    let start = Instant::now();
+    let unknown = json!({"jsonrpc":"2.0","id":2,"method":"no/such/method"});
+    let lines = run_then_close(&[initialize(), unknown]).await;
+    let answered = lines.iter().find(|l| l["id"] == 2).expect("an error reply");
+    assert!(answered.get("error").is_some(), "{answered:?}");
+    assert!(
+        start.elapsed() < Duration::from_secs(10),
+        "{:?}",
+        start.elapsed()
+    );
+}
+
+#[tokio::test(start_paused = true)]
 async fn a_cancelled_call_is_not_waited_for() {
     let start = Instant::now();
     let cancel =

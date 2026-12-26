@@ -58,36 +58,143 @@ async fn main() -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
 }
 ```
 
-`cargo run`, then point an MCP client at the binary. A tool answers with a `ToolReply`: `ToolReply::text` for prose,
-`.with_structured(value)` to add `structuredContent`, or `value.into()` to send JSON as the text. Tool failures come back as `isError` results with a stable
-`code`; stdout carries only the protocol, so log to stderr. Measured 2026-11-26 from `cargo new` in a clean project
-(registry warm, path dependency until the first publish): 5 commands plus one paste, 49 s to a running server.
+`cargo run`, then point an MCP client at the binary. A backend implements `ToolBackend`: `definitions()` lists the tools
+and one async `call(name, args)` answers them. A tool answers with a `ToolReply`: `ToolReply::text` for prose,
+`.with_structured(value)` to add `structuredContent`, or `value.into()` to send JSON as the text. A failure is a
+`ToolFailure` and comes back as an `isError` result with a stable `code`: `unknown_tool` and `bad_request` from the
+constructors above, `busy` and `timeout` from `limits`, or any code of your own via `ToolFailure::new(code, message)`.
+stdout carries only the protocol, so log to stderr. API docs: <https://docs.rs/mcpant>.
 
 ## Features
 
+Each is an opt-in cargo feature, none on by default (with none, the crate exposes nothing). They are independent of each
+other, except that `http` and `limits` imply `backend`. For a basic server, enable `backend` alone.
+
 | Feature | What |
 |---|---|
-| `backend` | Write tools as plain functions (`ToolBackend`), serve them over rmcp (stdio in one call, or any rmcp transport). |
-| `truncate` | Budgeted output with an honest `truncated` flag (lifted from sageant, credited). |
+| `backend` | `ToolBackend` and `BackendServer`: serve your tools over rmcp, stdio in one call (`serve_stdio`), or over any byte streams (`serve_io`). |
+| `truncate` | Budgeted output with an honest `truncated` flag (adapted from the sageant project; credit in [`docs/DESIGN.md`](https://github.com/ThinkersJournal/mcpant/blob/main/docs/DESIGN.md) section 7). |
 | `channel` | Declare `claude/channel` and push escaped, untrusted-labelled events to Claude Code. |
-| `http` | `BackendServer::mount_http`: the backend over Streamable HTTP on your HTTPAnt `Server` (implies `backend`). No authentication; rmcp's loopback-only `Host` check stays on. |
-| `limits` | Per-call timeout that cancels the call, and a concurrency cap (implies `backend`). |
+| `http` | `BackendServer::mount_http`: the backend over Streamable HTTP on your HTTPAnt `Server` (implies `backend`). |
+| `limits` | `Limited`: a per-call timeout that cancels the call, and a concurrency cap (implies `backend`). |
 | `namespace` | `<server>__<tool>` names for hosts that aggregate servers. |
 
-HTTP: rmcp's `StreamableHttpService` mounts on HTTPAnt (`tests/spike_httpant_server.rs`, `tests/channel_over_http.rs`);
-a keyed rate limit is shown in `tests/http_rate_limit.rs`. These are tests, not a library surface yet.
+The snippets below are fragments: they assume the `use` lines and `Greeter` backend from the hello-world, and run inside
+an async function returning `Result`.
+
+### `truncate`
+
+```rust
+use mcpant::truncate::{estimate_tokens, fit_reported, within_budget_reported, Truncated};
+use serde_json::{json, Value};
+
+let t: Truncated<&str> = fit_reported("a long answer...", 4096); // text: &str, budget: usize
+let rows: Vec<Value> = vec![json!({"id": 1}), json!({"id": 2})];
+let r: Truncated<Vec<Value>> = within_budget_reported(rows, 4096);
+println!("{} {} {}", t.kept, r.kept.len(), r.truncated); // `truncated` is true if anything was dropped
+let tokens: usize = estimate_tokens(4096); // 1024: four bytes to the token, rounded up
+```
+
+Budgets are bytes of the JSON encoding, quotes and escapes included. `fit_reported` keeps the longest prefix that fits,
+never cut inside a character. `within_budget_reported` keeps the leading values that fit (each costs its encoded size plus
+one separator byte). `fit` and `within_budget` are the same without the flag. Put the result in a `ToolReply` and tell the
+model when `truncated` is true.
+
+### `limits`
+
+```rust
+use std::time::Duration;
+use mcpant::limits::{Limited, Limits};
+
+let limits = Limits { call_timeout: Some(Duration::from_secs(30)), max_concurrent: Some(8) }; // None = no limit
+let server = BackendServer::new(Limited::new(Greeter, limits)); // `Limited` is itself a `ToolBackend`
+```
+
+`Limits` implements `Default` (no limits). A call past the timeout is cancelled (its future is dropped) and fails with
+code `timeout`; a call that arrives when all slots are taken fails at once with code `busy`. Both are `ToolFailure`s, so
+the client sees them as `isError` results. `limits` composes with `http`: wrap first, then `.mount_http(...)`.
+
+### `namespace`
+
+```rust
+use mcpant::namespace::{qualify, split, Table};
+
+assert_eq!(qualify("files", "read").as_deref(), Some("files__read")); // None if a part sanitises to nothing
+assert_eq!(split("files__read"), Some(("files", "read")));
+let mut table = Table::new();
+let offered: String = table.register("files", "read")?; // Err(RegisterError::Collision(name)) on a duplicate
+assert_eq!(table.resolve(&offered), Some(("files", "read"))); // back to the server's own names
+```
+
+Each part is sanitised: ASCII letters, digits and `-` are kept, every other character becomes `_`, runs of `_` collapse
+and a trailing `_` is dropped, so `__` only ever appears as the separator. This module
+only computes and tracks names; applying them to the tool list you offer is your aggregating host's job.
+
+### `channel`
+
+Needs `cargo add rmcp` at the version mcpant pins (see the top of this file) and your own rmcp handler, because `notify`
+takes an rmcp `Peer<RoleServer>`, which `BackendServer` does not expose.
+
+```rust
+use mcpant::channel;
+
+// Declare it: put this pair in the `experimental` capabilities of your rmcp server info.
+let (key, value) = channel::capability(); // ("claude/channel", {})
+// Push one event (from: &str, body: &str, meta: &[(&str, &str)]) to the connected client:
+channel::notify(&peer, "pm", "build finished", &[("room", "ci")]).await?;
+```
+
+The body and `meta` values are escaped so they cannot close the `<channel>` tag or hide control characters. A complete
+rmcp server doing this is [`tests/channel_wire.rs`](https://github.com/ThinkersJournal/mcpant/blob/main/tests/channel_wire.rs).
+
+### `http`
+
+```sh
+cargo add mcpant --features http
+cargo add httpant
+```
+
+```rust
+use httpant::Server;
+use mcpant::backend::BackendServer;
+
+#[tokio::main]
+async fn main() -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
+    // `Greeter` is the backend from the hello-world above.
+    let server = BackendServer::new(Greeter)
+        .mount_http(Server::new(), "/mcp") // POST, GET and DELETE at /mcp
+        .bind("127.0.0.1:0") // port 0: the OS picks a free port; binds and starts serving
+        .await?;
+    println!("MCP at http://{}/mcp", server.addr());
+    std::future::pending::<()>().await; // keep the process alive; `server.shutdown().await?` stops it
+    Ok(())
+}
+```
+
+`mount_http` returns the HTTPAnt `Server`, so you keep binding, shutdown, TLS and your other routes (see the
+[httpant docs](https://docs.rs/httpant)). **Nothing authenticates**: rmcp's `Host` and origin checks stay at their defaults
+(loopback hosts only), so put your own authentication in front before exposing it elsewhere. Sessions are held in memory,
+so they belong to one process. In the repository: [`docs/SERVE-HTTP.md`](https://github.com/ThinkersJournal/mcpant/blob/main/docs/SERVE-HTTP.md), and the tests [`http_mount.rs`](https://github.com/ThinkersJournal/mcpant/blob/main/tests/http_mount.rs),
+[`channel_over_http.rs`](https://github.com/ThinkersJournal/mcpant/blob/main/tests/channel_over_http.rs) and [`http_rate_limit.rs`](https://github.com/ThinkersJournal/mcpant/blob/main/tests/http_rate_limit.rs) (a keyed rate limit).
+
+Other transports: `serve_io(read, write)` takes any tokio `AsyncRead` and `AsyncWrite` pair (a socket, or
+`tokio::io::duplex` in a test) and ends normally when `read` ends. Feature combinations are plain cargo features, for
+example `features = ["http", "limits", "truncate"]`.
 
 ## Not built (deferred)
 
-- **An own protocol core** (per-spec-version modules). CireSnave ruled for the host layer over rmcp on 2026-11-20
-  (board 473, option B); the core waits for a consumer that needs something rmcp cannot do (`docs/DESIGN.md` 4b).
-- **A client half**, and a one-call HTTP server (`serve_http`): not started.
-- **A real Claude Code client on the channel, minutes-long SSE streams**: unexercised (`docs/DESIGN.md` 4c).
-- **MRTR `inputRequests`**: rmcp sends them even to a client that did not declare the capability; check it yourself.
+- **An own protocol core** (per-spec-version modules). The maintainers chose a host layer over rmcp on 2026-11-20; the core
+  waits for a consumer that needs something rmcp cannot do ([`docs/DESIGN.md`](https://github.com/ThinkersJournal/mcpant/blob/main/docs/DESIGN.md) 4b).
+- **A client half**, and a one-call HTTP server (`serve_http`; `mount_http` above is the built form): not started.
+- **A real Claude Code client on the channel, minutes-long SSE streams**: unexercised ([`docs/DESIGN.md`](https://github.com/ThinkersJournal/mcpant/blob/main/docs/DESIGN.md) 4c).
+- **`inputRequests`** (the spec's multi-round-trip input requests): rmcp sends them even to a client that did not declare
+  the capability; check it yourself.
 
-## Publishing status
+The `docs/` files and the tests named above are in the repository, not in the crates.io package: <https://github.com/ThinkersJournal/mcpant>.
 
-0.2.0 is on crates.io; see
-`CHANGELOG.md`.
+## Releases
+
+Published releases are on crates.io; see the
+[CHANGELOG](https://github.com/ThinkersJournal/mcpant/blob/main/CHANGELOG.md).
 
 Dual-licensed MIT OR Apache-2.0.

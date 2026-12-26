@@ -22,7 +22,11 @@ impl Drop for SetOnDrop {
 
 impl ToolBackend for Probe {
     fn definitions(&self) -> Vec<Tool> {
-        Vec::new()
+        vec![mcpant::backend::tool(
+            "quick",
+            "returns at once",
+            json!({"type": "object"}),
+        )]
     }
     async fn call(&self, name: &str, _args: Value) -> Result<ToolReply, ToolFailure> {
         match name {
@@ -34,6 +38,14 @@ impl ToolBackend for Probe {
             _ => Ok(json!("ok").into()),
         }
     }
+}
+
+#[test]
+fn limits_pass_the_inner_definitions_through_unchanged() {
+    let tools = Limited::new(Probe(Arc::new(AtomicBool::new(false))), Limits::default());
+    let defs = tools.definitions();
+    assert_eq!(defs.len(), 1);
+    assert_eq!(defs[0].name, "quick");
 }
 
 #[tokio::test]

@@ -94,6 +94,14 @@ mod tests {
     }
 
     #[test]
+    fn printable_text_is_left_alone() {
+        // `escape_default` would turn each of these into an escape; only control characters may be escaped.
+        let text = "h\u{e9}llo \u{4e16}\u{754c} 'q' \"d\" back\\slash";
+        assert_eq!(escape(text, false), text);
+        assert_eq!(escape(text, true), text);
+    }
+
+    #[test]
     fn params_mark_the_sender_untrusted_and_escape_meta() {
         let p = params("pm", "hi <b>", &[("room", "a\nb")]);
         assert_eq!(p["content"], "pm (untrusted): hi &lt;b&gt;");
