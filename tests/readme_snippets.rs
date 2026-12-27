@@ -4,7 +4,8 @@
     feature = "truncate",
     feature = "limits",
     feature = "namespace",
-    feature = "http"
+    feature = "http",
+    feature = "channel"
 ))]
 
 use mcpant::backend::{BackendServer, ToolBackend, ToolDefinition, ToolFailure, ToolReply};
@@ -79,5 +80,29 @@ async fn http_snippet() -> Result<(), Box<dyn std::error::Error + Send + Sync>> 
         .await?;
     println!("MCP at http://{}/mcp", server.addr());
     server.shutdown().await?;
+    Ok(())
+}
+
+#[allow(dead_code)]
+async fn channel_snippet() -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
+    use mcpant::channel;
+    use rmcp::{RoleServer, service::Peer};
+    use std::sync::{Arc, Mutex};
+
+    let slot: Arc<Mutex<Option<Peer<RoleServer>>>> = Arc::default();
+    let keep = Arc::clone(&slot);
+    let (key, value) = channel::capability();
+    let server = BackendServer::new(Greeter)
+        .with_experimental_capability(key, value)
+        .with_peer_hook(move |peer| *keep.lock().unwrap() = Some(peer))
+        .with_instructions("read me")
+        .with_protocol_cap(mcpant::backend::ProtocolVersion::V_2025_06_18);
+    let _ = server;
+    let peer = slot
+        .lock()
+        .unwrap()
+        .clone()
+        .expect("a client has initialised");
+    channel::notify(&peer, "pm", "build finished", &[("room", "ci")]).await?;
     Ok(())
 }

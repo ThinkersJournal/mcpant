@@ -147,21 +147,47 @@ only computes and tracks names; applying them to the tool list you offer is your
 
 ### `channel`
 
-The `channel` feature already depends on rmcp, so a project that uses it has rmcp in its lockfile. Add rmcp to your own
-`Cargo.toml` too (`cargo add rmcp@3.17 --features server`, the line mcpant pins), because you write the handler: `notify`
-takes an rmcp `Peer<RoleServer>`, which `BackendServer` does not expose.
+The `channel` feature already depends on rmcp, so a project that uses it has rmcp in its lockfile. `notify` takes an rmcp
+`Peer<RoleServer>`. With the `backend` feature too, `BackendServer::with_peer_hook` hands you the connection's `Peer`
+(add `cargo add rmcp@3.17 --features server`, the line mcpant pins, to name its type). The hook runs once per connection,
+after the client has sent `notifications/initialized` and not before; over HTTP each session is a connection. The `Peer` is
+cloneable, `Peer::send_notification` pushes to that client, and `Peer::is_transport_closed` is `false` while the client is
+connected and `true` after its input ends. `BackendServer::with_experimental_capability(key, map)` puts a capability next to
+`tools` in the `initialize` result (with none declared there is no `experimental` entry), so declare `claude/channel` with
+it. `with_instructions(text)` sets the `instructions` the client reads, and `with_protocol_cap(ProtocolVersion::V_2025_06_18)`
+(`mcpant::backend::ProtocolVersion`) makes the server answer a newer request with that version and grant an older one as asked.
 
 ```rust
+use std::sync::{Arc, Mutex};
 use mcpant::channel;
+use rmcp::{RoleServer, service::Peer};
 
-// Declare it: put this pair in the `experimental` capabilities of your rmcp server info.
+// Keep the connection's Peer when the client has initialised (the hook is synchronous: store it and return).
+let slot: Arc<Mutex<Option<Peer<RoleServer>>>> = Arc::default();
+let keep = Arc::clone(&slot);
 let (key, value) = channel::capability(); // (String, serde_json::Map<String, Value>) = ("claude/channel", {})
+let server = BackendServer::new(Greeter)
+    .with_experimental_capability(key, value) // declared in the initialize result, next to `tools`
+    .with_peer_hook(move |peer| *keep.lock().unwrap() = Some(peer));
+
 // Push one event (from: &str, body: &str, meta: &[(&str, &str)]) to the connected client:
+let peer = slot.lock().unwrap().clone().expect("a client has initialised");
 channel::notify(&peer, "pm", "build finished", &[("room", "ci")]).await?;
 ```
 
-`meta` keys must be identifiers (Claude Code turns them into tag attributes). The body and `meta` values are escaped so they cannot close the `<channel>` tag or hide control characters. A complete
-rmcp server doing this is [`tests/channel_wire.rs`](https://github.com/ThinkersJournal/mcpant/blob/main/tests/channel_wire.rs).
+`meta` keys must be identifiers (Claude Code turns them into tag attributes). The body and `meta` values are escaped so they cannot close the `<channel>` tag or hide control characters. A server
+built directly on rmcp that declares the capability and pushes is [`tests/channel_wire.rs`](https://github.com/ThinkersJournal/mcpant/blob/main/tests/channel_wire.rs).
+
+### `client`
+
+```sh
+cargo add mcpant --features client
+```
+
+`client::Client::connect_io(read, write)` connects to an MCP server over a read/write pair (the server's output, then its input) and
+completes the handshake. `list_tools()` returns its tools; `call(name, args)` returns a `ToolReply` (text, `structured`, `is_error`),
+or `CallError::Failed(ToolFailure)` when the server answered with the `{"error": {"code", "message"}}` text a `BackendServer` sends for a
+coded failure. Tested against a `BackendServer` over a duplex pipe: [`tests/client_wire.rs`](https://github.com/ThinkersJournal/mcpant/blob/main/tests/client_wire.rs).
 
 ### `http`
 
