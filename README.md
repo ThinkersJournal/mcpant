@@ -189,6 +189,14 @@ completes the handshake. `list_tools()` returns its tools; `call(name, args)` re
 or `CallError::Failed(ToolFailure)` when the server answered with the `{"error": {"code", "message"}}` text a `BackendServer` sends for a
 coded failure. Tested against a `BackendServer` over a duplex pipe: [`tests/client_wire.rs`](https://github.com/ThinkersJournal/mcpant/blob/main/tests/client_wire.rs).
 
+### `protocol`
+
+```sh
+cargo add mcpant --features protocol
+```
+
+The first slice of mcpant's own protocol core, which depends only on `serde_json`: `protocol::Revision` (the five dated spec revisions, `ALL` oldest first, `latest()`, `as_str()`, `parse("2025-11-25")`), `protocol::negotiate(requested)` (the same revision when it is one of the five, otherwise the latest), and `protocol::Message::parse(&value)`, which sorts a JSON-RPC 2.0 value into `Request`, `Notification`, `Result` or `Error` and refuses anything else. Checked in [`tests/protocol_core.rs`](https://github.com/ThinkersJournal/mcpant/blob/main/tests/protocol_core.rs), including that rmcp lists the same five revisions. There is no server or client on this layer yet.
+
 ### `http`
 
 ```sh
