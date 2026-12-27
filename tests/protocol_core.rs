@@ -142,6 +142,26 @@ fn values_that_are_not_messages_are_refused() {
     }
 }
 
+#[test]
+fn a_null_id_is_refused_on_a_request_and_on_a_result() {
+    let null_request = Message::parse(&json!({"jsonrpc":"2.0","id":null,"method":"m"}));
+    let null_result = Message::parse(&json!({"jsonrpc":"2.0","id":null,"result":{}}));
+    assert!(null_request.is_err(), "a request with a null id was accepted: {null_request:?}");
+    assert!(null_result.is_err(), "a result with a null id was accepted: {null_result:?}");
+}
+
+#[test]
+fn negative_and_very_large_integer_ids_are_ids() {
+    for id in [json!(-1), json!(i64::MIN), json!(u64::MAX)] {
+        let m = Message::parse(&json!({"jsonrpc":"2.0","id":id.clone(),"method":"m"}));
+        assert_eq!(
+            m,
+            Ok(Message::Request { id: id.clone(), method: "m".into(), params: None }),
+            "id {id}"
+        );
+    }
+}
+
 /// Oracle: rmcp's revision list. Both must name the same five dates; if rmcp adds or drops one this test names it.
 #[cfg(feature = "backend")]
 #[test]
