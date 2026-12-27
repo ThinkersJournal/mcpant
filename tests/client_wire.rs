@@ -97,3 +97,31 @@ async fn closing_the_client_ends_the_servers_session() {
         "the server was still serving 5 s after close"
     );
 }
+
+/// Held by hand as the server end: once `close` has returned, the client's write side is already shut, so the
+/// server end reads end-of-file without waiting. (A client that is only dropped may not have shut it yet.)
+#[tokio::test]
+async fn close_has_shut_the_connection_when_it_returns() {
+    use tokio::io::{AsyncBufReadExt, AsyncReadExt, AsyncWriteExt, BufReader};
+    let (c_to_s, mut server_read) = duplex(1 << 16);
+    let (mut server_write, c_from_s) = duplex(1 << 16);
+    let connecting = tokio::spawn(Client::connect_io(c_from_s, c_to_s));
+    let mut reader = BufReader::new(&mut server_read);
+    let mut line = String::new();
+    reader.read_line(&mut line).await.unwrap();
+    let request: Value = serde_json::from_str(&line).unwrap();
+    let reply = json!({"jsonrpc":"2.0","id":request["id"],"result":{
+        "protocolVersion":"2025-11-25","capabilities":{},"serverInfo":{"name":"x","version":"0"}}});
+    server_write
+        .write_all(format!("{reply}\n").as_bytes())
+        .await
+        .unwrap();
+    let client = connecting.await.unwrap().expect("connect");
+    client.close().await;
+    let mut rest = Vec::new();
+    let eof = tokio::time::timeout(std::time::Duration::ZERO, reader.read_to_end(&mut rest)).await;
+    assert!(
+        eof.is_ok(),
+        "the connection was still open when close returned"
+    );
+}
