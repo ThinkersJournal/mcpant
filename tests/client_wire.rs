@@ -82,3 +82,18 @@ async fn a_coded_failure_comes_back_as_the_tool_failure() {
     };
     assert_eq!(u.code, "unknown_tool");
 }
+
+#[tokio::test]
+async fn closing_the_client_ends_the_servers_session() {
+    let (c_to_s, s_in) = duplex(1 << 16);
+    let (s_out, c_from_s) = duplex(1 << 16);
+    let server =
+        tokio::spawn(async move { BackendServer::new(Fixture).serve_io(s_in, s_out).await });
+    let client = Client::connect_io(c_from_s, c_to_s).await.expect("connect");
+    client.close().await;
+    let ended = tokio::time::timeout(std::time::Duration::from_secs(5), server).await;
+    assert!(
+        ended.is_ok(),
+        "the server was still serving 5 s after close"
+    );
+}
