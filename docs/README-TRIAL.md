@@ -94,3 +94,10 @@ Not fixable in the README alone: channel push needs an rmcp `Peer` that `Backend
 `git diff 9b416e0 HEAD -- src` is three added `#[test]` functions (`channel.rs`, `truncate.rs`) and no production line.
 `cargo mutants --list --all-features` at HEAD (`362d87d`, 2026-12-26): 115 mutants, the same count as at `9b416e0`
 (control: N > 0 and equal). The totals in the section above therefore stand for production code.
+
+## Round 6 (2026-12-27, README at `bc75ef5`, one Sonnet reader, README only, nothing run)
+
+The reader returned 53 items; by its own counts, missing-step 7, undefined-term 8, contradiction 5 to 6, unclear-claim about 27, snippet-gap 6 (items span two kinds, so the counts are approximate). I checked the contradictions against the README and the source:
+
+- Confirmed and fixed: the features table had no `client` or `protocol` row; "independent ... `channel` does not need `backend`" did not say that the channel snippet uses `with_peer_hook` (needs `backend`) and did not list `client` as implying `backend`; the "Not built" list still said the client half was not started and the own core was deferred, while both have a first slice.
+- Not checked or not acted on: the other unclear-claim, undefined-term and snippet-gap items (for example `Limits` fields, `RegisterError` import, `list_tools` return type, "oracle", "keyed"). This round is not converged.
