@@ -1,0 +1,10 @@
+# Card for the EasyAnts page: a developer can use the published crate today.
+# tests/easyants_card.rs checks that the excerpt below is the lines it names and that the card follows the card format.
+name = "MCPAnt"
+sentence = "A host layer over rmcp for Model Context Protocol servers in Rust, with each layer an opt-in feature."
+status = "ready"
+install_url = "https://crates.io/crates/mcpant"
+install_snippet = "cargo add mcpant tokio serde_json --features mcpant/backend,tokio/macros,tokio/rt-multi-thread"
+docs = "https://github.com/ThinkersJournal/mcpant"
+example_path = "examples/hello.rs"
+example_lines = [33, 39]
