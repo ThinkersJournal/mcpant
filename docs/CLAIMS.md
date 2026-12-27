@@ -16,7 +16,7 @@ What each claim in `README.md` rests on. Read by hand on 2026-12-25 against `mai
 | rmcp's `StreamableHttpService` mounts on HTTPAnt | `rmcp_streamable_http_serves_from_a_running_httpant_server`, `a_channel_event_reaches_an_http_client_and_we_record_which_stream` |
 | A keyed rate limit can sit in front of the mount | `a_client_over_budget_gets_429_and_another_client_is_unaffected` |
 | rmcp sends MRTR `inputRequests` when asked (with the capability declared) | `rmcp_311_resources_prompts_and_cache_hints_report` |
-| The README's `truncate`, `limits`, `namespace` and `http` code snippets compile and run | `truncate_snippet`, `limits_snippet`, `namespace_snippet`, `http_snippet` in `tests/readme_snippets.rs` (the `channel` snippet needs an rmcp `Peer` and is not covered; the hello-world is `examples/hello.rs`, built by CI) |
+| The README's `truncate`, `limits`, `namespace` and `http` code snippets compile and run | `truncate_snippet`, `limits_snippet`, `namespace_snippet`, `http_snippet` in `tests/readme_snippets.rs` (`channel_snippet` covers the `channel` snippet; the `client` snippet is a `cargo add` line, no code; the hello-world is `examples/hello.rs`, built by CI) |
 | `serve_stdio` answers `initialize` on a real process's stdout and ends when stdin closes | `serve_stdio_answers_initialize_on_stdout_and_ends_when_stdin_closes` (the test re-runs its own binary; it reads the first protocol line and does not prove stdout holds nothing else) |
 | A JSON-RPC error reply clears a pending request, so closing stdin does not wait the full 60 s | `a_request_answered_with_a_jsonrpc_error_is_not_waited_for` |
 | `BackendServer::with_peer_hook` hands over the connection's `Peer` once, after `notifications/initialized` and not before; the `Peer` reports `is_transport_closed` false then true, and its `send_notification` reaches the client | `the_peer_arrives_once_after_the_client_says_initialized_and_not_before`, `the_peer_reports_open_then_closed_when_the_client_goes_away`, `the_handed_over_peer_can_push_a_notification_the_client_reads` (`tests/peer_hook.rs`) |
@@ -35,6 +35,8 @@ What each claim in `README.md` rests on. Read by hand on 2026-12-25 against `mai
 | Claim | What was checked |
 |---|---|
 | The README hello-world is `examples/hello.rs` | Identical on 2026-12-25 apart from the file's doc comment. CI builds the example, not the README block. |
+| `channel`, `client` and `protocol` pull in only what the README says (`channel` = serde_json + rmcp; `protocol` = serde_json only; `client` = `backend` + rmcp client) | `[features]` in `Cargo.toml`, read 2026-12-27 at `bc75ef5`. Nothing would fail if a dependency were added. |
+| `channel::capability()` is `("claude/channel", {})` | Read in `src/channel.rs:25`; `channel_snippet` and the wire tests pass it to rmcp but do not assert its value. |
 | MSRV 1.89 | CI runs `cargo +1.89 check` (a check, not a test run). |
 | No feature is on by default; `limits` implies `backend` | `[features]` in `Cargo.toml`. |
 | rmcp sends `inputRequests` to a client that did not declare the capability | The report test prints the reply; it does not assert it. |
@@ -46,6 +48,7 @@ What each claim in `README.md` rests on. Read by hand on 2026-12-25 against `mai
 | The README's feature-by-feature prose (budget bytes, `busy`/`timeout` codes, sanitising rule, loopback `Host`) | Checked against the source on 2026-12-26 while writing it; only the behaviours named in the Tested table would fail a test. |
 | Tool output on stdio carries only the protocol (stdout) | `serve_stdio_process.rs` runs a real process but only checks the first line; nothing asserts that no other byte reaches stdout. |
 | `truncate` is lifted from sageant, credited | Provenance, recorded in `docs/DESIGN.md` section 7. |
+| `meta` keys must be identifiers and Claude Code turns them into tag attributes | The first half is an obligation on the caller: `channel::params` does not check keys (`src/channel.rs:55-62`). The second half is a claim about Claude Code that no test here reaches. |
 | A real Claude Code client on the channel, and minutes-long SSE streams | Listed by the README as unexercised. |
 
 ## Stale in the README at `b89eeef`

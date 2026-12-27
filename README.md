@@ -70,7 +70,7 @@ handshake fails. stdout carries only the protocol, so log to stderr. API docs: <
 ## Features
 
 Each is an opt-in cargo feature, none on by default (with none, the crate exposes nothing). They are independent of each
-other, except that `http` and `limits` imply `backend`; `truncate`, `channel` and `namespace` do not need it. Enable only
+other, except that `http`, `limits` and `client` imply `backend`; `truncate`, `channel`, `namespace` and `protocol` do not need it (`channel` pushes need an rmcp `Peer`, which `BackendServer::with_peer_hook` hands you with `backend`). Enable only
 what a snippet below names. For a basic server, enable `backend` alone.
 
 | Feature | What |
@@ -81,6 +81,8 @@ what a snippet below names. For a basic server, enable `backend` alone.
 | `http` | `BackendServer::mount_http`: the backend over Streamable HTTP on your HTTPAnt `Server` (implies `backend`). |
 | `limits` | `Limited`: a per-call timeout that cancels the call, and a concurrency cap (implies `backend`). |
 | `namespace` | `<server>__<tool>` names for hosts that aggregate servers. |
+| `client` | `client::Client`: connect to an MCP server over a read/write pair, list its tools and call them (implies `backend`). |
+| `protocol` | The first slice of an own protocol core: spec revisions, version negotiation and JSON-RPC message parsing (needs only `serde_json`). |
 
 The snippets below are fragments, and the `http` one is a whole program only once the `Greeter` backend of the hello-world
 is in scope: they assume the `use` lines and `Greeter` backend
@@ -233,9 +235,9 @@ example `features = ["http", "limits", "truncate"]`.
 
 ## Not built (deferred)
 
-- **An own protocol core** (per-spec-version modules). The maintainers chose a host layer over rmcp on 2026-11-20; the core
+- **The rest of an own protocol core** (per-spec-version modules; the `protocol` feature is its first slice). The maintainers chose a host layer over rmcp on 2026-11-20; the core
   waits for a consumer that needs something rmcp cannot do ([`docs/DESIGN.md`](https://github.com/ThinkersJournal/mcpant/blob/main/docs/DESIGN.md) 4b).
-- **A client half**, and a one-call HTTP server (`serve_http`; `mount_http` above is the built form): not started.
+- **A one-call HTTP server** (`serve_http`; `mount_http` above is the built form): not started. The `client` feature covers tools only (no resources, prompts or HTTP transport).
 - **A real Claude Code client on the channel, minutes-long SSE streams**: unexercised ([`docs/DESIGN.md`](https://github.com/ThinkersJournal/mcpant/blob/main/docs/DESIGN.md) 4c).
 - **`inputRequests`** (the spec's multi-round-trip input requests): rmcp sends them even to a client that did not declare
   the capability; check it yourself.
