@@ -83,6 +83,8 @@ async fn a_coded_failure_comes_back_as_the_tool_failure() {
     assert_eq!(u.code, "unknown_tool");
 }
 
+// A pin of what `close` does, not a proof that it differs from dropping the client: the mutant that empties `close` still
+// passes this test (docs/MUTATION.md).
 #[tokio::test]
 async fn closing_the_client_ends_the_servers_session() {
     let (c_to_s, s_in) = duplex(1 << 16);
@@ -98,6 +100,8 @@ async fn closing_the_client_ends_the_servers_session() {
     );
 }
 
+// A pin of what `close` does, not a proof that it differs from dropping the client: the mutant that empties `close` still
+// passes this test (docs/MUTATION.md).
 /// Held by hand as the server end: once `close` has returned, the client's write side is already shut, so the
 /// server end reads end-of-file without waiting. (A client that is only dropped may not have shut it yet.)
 #[tokio::test]
