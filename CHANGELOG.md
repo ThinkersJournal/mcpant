@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.2.6] - 2026-12-28 (allocated by pm-assist; additive, not breaking)
+
+- New `client` feature: `Client::connect_io`, `list_tools`, `call`.
+- `channel`: `BackendServer::with_peer_hook`, `with_experimental_capability` and `with_protocol_cap`.
+- `easyants-card.toml` for the easyants registry.
+
 ## [0.2.5] - 2026-12-27 (allocated by pm-assist; tests, docs and README, not breaking)
 
 - Tests, README and docs.
